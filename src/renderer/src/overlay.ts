@@ -1,3 +1,4 @@
+import { escapeHtml } from '../../shared/html'
 import type {
   AbilityInfo,
   ActiveMatchPayload,
@@ -82,13 +83,7 @@ function formatCooldownSeconds(total: number): string {
   return `${m}:${String(r).padStart(2, '0')}`
 }
 
-function escapeAttr(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-}
+const escapeAttr = escapeHtml
 
 const OVERLAY_BUTTONS = 'button.spell, button.row-expand, button.icon-btn'
 
@@ -355,12 +350,12 @@ function enemyCard(enemy: EnemyPlayer, now: number): string {
   return `
     <article class="enemy">
       <div class="enemy-head">
-        <div class="enemy-name">${enemy.championName}</div>
-        <div class="enemy-sub">${enemy.riotId}${ahBit}${lvBit}</div>
+        <div class="enemy-name">${escapeHtml(enemy.championName)}</div>
+        <div class="enemy-sub">${escapeHtml(enemy.riotId)}${ahBit}${lvBit}</div>
       </div>
       <div class="enemy-row">
         <div class="champ-col">
-          <img class="champ" src="${enemy.championIconUrl}" alt="${enemy.championName}" />
+          <img class="champ" src="${escapeHtml(enemy.championIconUrl)}" alt="${escapeHtml(enemy.championName)}" />
           ${passiveHtml}
         </div>
         <div class="spell-stacks">

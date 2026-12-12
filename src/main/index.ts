@@ -56,6 +56,14 @@ function applyWindowIcon(win: BrowserWindow): void {
   win.setIcon(image)
 }
 
+function isSafeExternalUrl(url: string): boolean {
+  try {
+    return new URL(url).protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
 let overlayDragOffset: { x: number; y: number } | null = null
 
 let mainWindow: BrowserWindow | null = null
@@ -334,7 +342,8 @@ function createMainWindow(): void {
   })
 
   mainWindow.webContents.setWindowOpenHandler((details) => {
-    shell.openExternal(details.url)
+    // So abre links https no navegador; qualquer outro esquema e ignorado.
+    if (isSafeExternalUrl(details.url)) void shell.openExternal(details.url)
     return { action: 'deny' }
   })
 
@@ -602,7 +611,31 @@ function windowFromEvent(event: Electron.IpcMainEvent | Electron.IpcMainInvokeEv
   return BrowserWindow.fromWebContents(event.sender)
 }
 
+// Uma instancia so: abrir de novo foca a janela que ja esta aberta
+// (evita duas copias gravando perfil/config ao mesmo tempo).
+const hasInstanceLock = app.requestSingleInstanceLock()
+if (!hasInstanceLock) {
+  app.quit()
+} else {
+  app.on('second-instance', () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return
+    if (mainWindow.isMinimized()) mainWindow.restore()
+    mainWindow.show()
+    mainWindow.focus()
+  })
+}
+
+// Nenhuma janela navega para fora do app (links vao para o navegador via setWindowOpenHandler).
+app.on('web-contents-created', (_event, contents) => {
+  contents.on('will-navigate', (event, url) => {
+    if (process.env.ELECTRON_RENDERER_URL && url.startsWith(process.env.ELECTRON_RENDERER_URL)) return
+    if (url.startsWith('file://')) return
+    event.preventDefault()
+  })
+})
+
 app.whenReady().then(() => {
+  if (!hasInstanceLock) return
   if (process.platform === 'win32') {
     app.setAppUserModelId('com.tiago.lol-spell-timer')
   }
