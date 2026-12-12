@@ -300,7 +300,7 @@ function expandItemsButton(puuid: string, open: boolean, enabled: boolean): stri
       title="${tr(titleKey)}"
       aria-label="${tr(titleKey)}"
       aria-expanded="${open ? 'true' : 'false'}"
-      data-puuid="${puuid}"
+      data-puuid="${escapeAttr(puuid)}"
       data-expand="items"
       ${disabled}
     >
@@ -444,7 +444,7 @@ function spellButton(
     <button
       type="button"
       class="${cls}"
-      title="${tr('overlay.spellHint', { name: spell.name, seconds: spell.cooldown })}"
+      title="${escapeAttr(tr('overlay.spellHint', { name: spell.name, seconds: spell.cooldown }))}"
       data-puuid="${escapeAttr(enemy.puuid)}"
       data-slot="${escapeAttr(slot)}"
       data-cooldown="${spell.cooldown}"

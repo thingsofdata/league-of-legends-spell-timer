@@ -32,7 +32,8 @@ import { cloneUiSettings, loadUiSettings, saveUiSettings } from './ui-settings'
 import { loadUserConfig, saveUserConfig } from './user-config'
 import { DEFAULT_LOCALE, isAppLocale, t, type AppLocale } from '../shared/i18n'
 
-config()
+// .env so em desenvolvimento; o app empacotado nao le arquivos da pasta onde foi aberto.
+if (!app.isPackaged) config()
 
 type RendererPage = 'index.html' | 'settings.html' | 'overlay.html' | 'profile.html'
 
@@ -175,9 +176,16 @@ function preloadPath(): string {
   return join(__dirname, '../preload/index.js')
 }
 
+// URL do dev server do electron-vite; ignorada no app empacotado para ninguem
+// apontar as janelas (com a API do preload) para um site externo via variavel de ambiente.
+function devRendererUrl(): string | undefined {
+  return app.isPackaged ? undefined : process.env.ELECTRON_RENDERER_URL
+}
+
 function rendererUrl(page: RendererPage): string {
-  if (process.env.ELECTRON_RENDERER_URL) {
-    const base = process.env.ELECTRON_RENDERER_URL.replace(/\/$/, '')
+  const devUrl = devRendererUrl()
+  if (devUrl) {
+    const base = devUrl.replace(/\/$/, '')
     return page === 'index.html' ? `${base}/` : `${base}/${page}`
   }
   return join(__dirname, `../renderer/${page}`)
@@ -185,7 +193,7 @@ function rendererUrl(page: RendererPage): string {
 
 function loadRenderer(win: BrowserWindow, page: RendererPage, query?: Record<string, string>): void {
   const target = rendererUrl(page)
-  if (process.env.ELECTRON_RENDERER_URL) {
+  if (devRendererUrl()) {
     const url = new URL(target)
     if (query) {
       for (const [key, value] of Object.entries(query)) {
@@ -328,7 +336,7 @@ function createMainWindow(): void {
       preload: preloadPath(),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false
+      sandbox: true
     }
   })
 
@@ -430,7 +438,7 @@ function openOverlayWindow(): void {
       preload: preloadPath(),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false,
+      sandbox: true,
       backgroundThrottling: false
     }
   })
@@ -519,7 +527,7 @@ function openSettingsWindow(scope: SettingsScope): void {
       preload: preloadPath(),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false
+      sandbox: true
     }
   })
 
@@ -587,7 +595,7 @@ function openProfileEditorWindow(request: OpenProfileEditorRequest): void {
       preload: preloadPath(),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false
+      sandbox: true
     }
   })
 
@@ -628,7 +636,8 @@ if (!hasInstanceLock) {
 // Nenhuma janela navega para fora do app (links vao para o navegador via setWindowOpenHandler).
 app.on('web-contents-created', (_event, contents) => {
   contents.on('will-navigate', (event, url) => {
-    if (process.env.ELECTRON_RENDERER_URL && url.startsWith(process.env.ELECTRON_RENDERER_URL)) return
+    const devUrl = devRendererUrl()
+    if (devUrl && url.startsWith(devUrl)) return
     if (url.startsWith('file://')) return
     event.preventDefault()
   })
