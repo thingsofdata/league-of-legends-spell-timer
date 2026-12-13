@@ -2,6 +2,7 @@ import { app } from 'electron'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import type { UserConfig } from '../shared/types'
+import { decryptSecret, encryptSecret } from './secret-store'
 
 const DEFAULT_USER_CONFIG: UserConfig = {
   gameName: '',
@@ -22,12 +23,15 @@ export function loadUserConfig(): UserConfig {
 
   try {
     const raw = JSON.parse(readFileSync(path, 'utf8')) as Partial<UserConfig>
-    return {
+    const apiKey = decryptSecret(raw.apiKey)
+    const config: UserConfig = {
       gameName: typeof raw.gameName === 'string' ? raw.gameName : '',
       tagLine: typeof raw.tagLine === 'string' ? raw.tagLine : '',
       platform: typeof raw.platform === 'string' ? raw.platform : 'br1',
-      apiKey: typeof raw.apiKey === 'string' ? raw.apiKey : ''
+      apiKey: apiKey.value
     }
+    // Key antiga em texto puro: regrava cifrada na hora.
+    return apiKey.legacyPlain ? saveUserConfig(config) : config
   } catch {
     return { ...DEFAULT_USER_CONFIG }
   }
@@ -47,6 +51,8 @@ export function saveUserConfig(next: UserConfig): UserConfig {
     apiKey: next.apiKey.trim()
   }
 
-  writeFileSync(path, JSON.stringify(normalized, null, 2), 'utf8')
+  // A API Key vai cifrada para o disco (safeStorage); o retorno segue em texto puro para uso em memoria.
+  const onDisk = { ...normalized, apiKey: encryptSecret(normalized.apiKey) }
+  writeFileSync(path, JSON.stringify(onDisk, null, 2), 'utf8')
   return normalized
 }
