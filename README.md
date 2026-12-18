@@ -68,12 +68,16 @@ Quem só quer usar o app (sem desenvolver):
 
 1. Abra a página de [Releases](https://github.com/tiagoassun/league-of-legends-spell-timer/releases).
 2. Baixe o zip `Spell-Timer-*-win-x64.zip` da versão desejada.
-3. Extraia a pasta e abra `Spell Timer.exe` pelo Explorer.
+3. Extraia o zip numa pasta e abra `Spell Timer.exe` pelo Explorer. Não abra o `.exe` direto de dentro do zip, porque ele precisa dos outros arquivos da pasta.
 4. Se o Windows pedir, em Propriedades marque **Desbloquear**.
+
+A Riot API Key de desenvolvimento expira a cada 24 horas. Quando o app disser que a key é inválida, gere outra no [portal Riot](https://developer.riotgames.com/).
 
 Aviso: o app ainda **não** tem certificado de assinatura de código. O Windows (SmartScreen / Controle de Aplicativo) pode avisar ou bloquear a abertura. Isso é esperado em builds locais/unsigned; não é vírus do repositório.
 
 Tags `v*` (ex.: `v0.1.0`) disparam o workflow `release` no GitHub Actions, que gera o zip no Windows e anexa no Release.
+
+Antes de criar a tag, escreva as notas da versão em `.github/release-notes/<tag>.md` (ex.: `.github/release-notes/v0.2.0.md`), em linguagem de quem usa o app. O workflow falha se o arquivo não existir, para não publicar a lista automática de PRs internos.
 
 ## Release Windows (sem instalador)
 
@@ -120,7 +124,7 @@ release/         # saída do electron-builder (gitignored)
 
 ## Status
 
-MVP inicial implementado. Haste de runas/itens e Live Client Data ficam para fases seguintes.
+MVP implementado (v0.1.0). Além das summoner spells, o overlay já marca habilidades e itens com cooldown e usa o Live Client Data do cliente local quando disponível, com ajuste por aceleração de habilidade.
 
 ## Licença
 

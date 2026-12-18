@@ -43,11 +43,26 @@ jobs:
           echo "path=${zip_path}" >> "$GITHUB_OUTPUT"
           echo "name=$(basename "${zip_path}")" >> "$GITHUB_OUTPUT"
 
+      # As notas do Release vem de .github/release-notes/<tag>.md (texto para quem usa o app).
+      # Nao usamos generate_release_notes: ele lista PRs internos (docs, CI, AGENTS...) que nao
+      # dizem nada para quem baixa o zip.
+      - name: Resolve release notes
+        id: notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          notes=".github/release-notes/${GITHUB_REF_NAME}.md"
+          if [ ! -f "${notes}" ]; then
+            echo "Crie ${notes} com as notas desta versao antes de criar a tag." >&2
+            exit 1
+          fi
+          echo "path=${notes}" >> "$GITHUB_OUTPUT"
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: ${{ steps.artifact.outputs.path }}
-          generate_release_notes: true
+          body_path: ${{ steps.notes.outputs.path }}
           fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
