@@ -20,7 +20,7 @@
     "electron-vite": "^6.0.0",
     "png-to-ico": "^3.0.2",
     "typescript": "^5.8.2",
-    "vite": "^8.4.2"
+    "vite": "^8.4.4"
   },
   "dependencies": {
     "dotenv": "^16.4.7"
