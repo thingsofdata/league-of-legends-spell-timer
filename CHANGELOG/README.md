@@ -9,7 +9,7 @@ Pasta na raiz do repo: `CHANGELOG/`.
 | Arquivo | Função |
 | --- | --- |
 | `YYYY-MM.md` | Relatos do mês |
-| `/d/Docs Locais/Git/__Confg-Projetos/skills/CHANGELOG-SKILL.md` | Skill (como ler e atualizar) |
+| `skills/CHANGELOG-SKILL.md` | Skill (como ler e atualizar) |
 | `CHANGELOG.md` (stub na pasta ou na raiz do repo) | Ponte legada; não editar relatos aqui |
 
 **Ata do dia:** junção de todos os relatos sob o mesmo `## YYYY-MM-DD`.
