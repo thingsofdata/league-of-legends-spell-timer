@@ -14,7 +14,7 @@
   "author": "Tiago Assunção Silva",
   "license": "MIT",
   "devDependencies": {
-    "@types/node": "^24.19.5",
+    "@types/node": "^26.6.12",
     "electron": "^45.7.0",
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
