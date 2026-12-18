@@ -109,7 +109,7 @@ Para só gerar a pasta sem zip: `npm run dist:dir`.
 
 **Não** use target `portable` (`.exe` único autoextrator) como artefato principal: no PC com Smart App Control ativo ele tende a falhar; o zip / `win-unpacked` é o caminho suportado.
 
-Certificado de assinatura de código (OV/EV) continua opcional e caro; não é necessário para o zip local, mas quem baixar de outro PC ainda pode ver aviso do Windows.
+O workflow de release já está pronto para assinar o `.exe` quando houver um certificado configurado nos secrets do GitHub. Veja [docs/ASSINATURA-DE-CODIGO.md](docs/ASSINATURA-DE-CODIGO.md).
 
 ## Estrutura
 

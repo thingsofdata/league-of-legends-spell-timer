@@ -3,6 +3,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import type { PlatformRegion, ProfilesState, SavedProfile, UiSettings, UserConfig } from '../shared/types'
 import { cloneUiSettings, normalizeUiSettings } from './ui-settings'
+import { decryptSecret, encryptSecret } from './secret-store'
+
+/** Marcado ao ler perfis com API Key antiga em texto puro; o load regrava cifrado. */
+let foundLegacyPlainKey = false
 
 /** Perfis de exemplo embutidos (sempre presentes na lista, salvo se o usuario excluir). */
 export const BUILTIN_PROFILES: Array<Omit<SavedProfile, 'lastUsedAt'>> = [
@@ -45,6 +49,12 @@ export function profileId(gameName: string, tagLine: string, platform: string): 
   return `${gameName.trim()}#${tagLine.trim()}@${platform}`.toLowerCase()
 }
 
+function readApiKey(stored: unknown): string {
+  const { value, legacyPlain } = decryptSecret(stored)
+  if (legacyPlain) foundLegacyPlainKey = true
+  return value
+}
+
 function normalizeProfile(raw: Partial<SavedProfile>): SavedProfile | null {
   if (
     typeof raw.gameName !== 'string' ||
@@ -65,7 +75,7 @@ function normalizeProfile(raw: Partial<SavedProfile>): SavedProfile | null {
     gameName,
     tagLine,
     platform,
-    apiKey: typeof raw.apiKey === 'string' ? raw.apiKey.trim() : '',
+    apiKey: readApiKey(raw.apiKey),
     lastUsedAt: typeof raw.lastUsedAt === 'number' ? raw.lastUsedAt : Date.now(),
     ui: raw.ui ? normalizeUiSettings(raw.ui) : undefined
   }
@@ -83,7 +93,12 @@ function writeProfiles(state: ProfilesState): ProfilesState {
     lastProfileId: state.lastProfileId,
     suppressedBuiltinIds: state.suppressedBuiltinIds ?? []
   }
-  writeFileSync(profilesPath(), JSON.stringify(next, null, 2), 'utf8')
+  // No disco a API Key vai cifrada; em memoria o estado continua com o texto puro.
+  const onDisk = {
+    ...next,
+    profiles: next.profiles.map((profile) => ({ ...profile, apiKey: encryptSecret(profile.apiKey) }))
+  }
+  writeFileSync(profilesPath(), JSON.stringify(onDisk, null, 2), 'utf8')
   return next
 }
 
@@ -138,6 +153,7 @@ export function loadProfiles(): ProfilesState {
   }
 
   try {
+    foundLegacyPlainKey = false
     const raw = JSON.parse(readFileSync(path, 'utf8')) as Partial<ProfilesState>
     const profiles = Array.isArray(raw.profiles)
       ? raw.profiles
@@ -154,7 +170,12 @@ export function loadProfiles(): ProfilesState {
         ? raw.lastProfileId
         : profiles[0]?.id ?? null
 
-    return ensureBuiltInProfiles({ profiles, lastProfileId, suppressedBuiltinIds })
+    const state = ensureBuiltInProfiles({ profiles, lastProfileId, suppressedBuiltinIds })
+    if (foundLegacyPlainKey) {
+      foundLegacyPlainKey = false
+      return writeProfiles(state)
+    }
+    return state
   } catch {
     return ensureBuiltInProfiles({ ...EMPTY, profiles: [] })
   }
