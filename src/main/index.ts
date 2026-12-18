@@ -747,7 +747,24 @@ app.whenReady().then(() => {
     const name = userConfig.gameName.trim()
     const tag = userConfig.tagLine.trim()
     const key = userConfig.apiKey.trim() || process.env.RIOT_API_KEY
-    if (!name || !tag || !key) return
+    // Sem key, tenta so a partida ao vivo do cliente local; sem jogo aberto, fica quieto.
+    if (!key) {
+      try {
+        const request: LoadMatchRequest = {
+          gameName: name,
+          tagLine: tag,
+          platform: userConfig.platform,
+          apiKey: '',
+          openOverlay: false
+        }
+        const bundle = await loadMatchBundle(request, undefined)
+        await applyLoadedBundle(request, bundle, undefined)
+      } catch {
+        // Sem partida em andamento: o usuario busca de novo quando entrar no jogo.
+      }
+      return
+    }
+    if (!name || !tag) return
     try {
       const request: LoadMatchRequest = {
         gameName: name,

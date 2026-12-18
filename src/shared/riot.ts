@@ -473,8 +473,11 @@ function findLiveMe(
   myRiotId: string,
   activePlayerName: string | null
 ): LiveClientPlayer | undefined {
+  // Sem nome/tag no perfil, cai direto no jogador ativo do cliente local.
   const myNorm = normalizeRiotId(myRiotId)
-  const byProfile = players.find((p) => normalizeRiotId(liveClientRiotId(p)) === myNorm)
+  const byProfile = myNorm
+    ? players.find((p) => normalizeRiotId(liveClientRiotId(p)) === myNorm)
+    : undefined
   if (byProfile) return byProfile
 
   if (!activePlayerName?.trim()) return undefined
@@ -586,7 +589,9 @@ export async function refreshLiveMatchPayload(
 ): Promise<ActiveMatchPayload | null> {
   const version = await getDdragonVersion()
   const champions = await loadChampions(version)
-  const myRiotId = `${gameName.trim()}#${tagLine.trim().replace(/^#/, '')}`
+  const name = gameName.trim()
+  const tag = tagLine.trim().replace(/^#/, '')
+  const myRiotId = name && tag ? `${name}#${tag}` : ''
   const next = await tryLiveFromLocalClient(myRiotId, version, champions)
   if (!next) return null
   if (previous?.source === 'live') {
@@ -604,9 +609,19 @@ export async function loadMatchBundle(
   apiKey: string | undefined
 ): Promise<MatchBundle> {
   const version = await getDdragonVersion()
+  const gameName = request.gameName.trim()
+  const tagLine = request.tagLine.trim().replace(/^#/, '')
 
+  // Sem API Key: so a partida em andamento, lida do cliente local do LoL (127.0.0.1:2999).
   if (!apiKey?.trim()) {
-    throw new Error('Informe a Riot API Key para buscar partidas.')
+    const champions = await loadChampions(version)
+    const myRiotId = gameName && tagLine ? `${gameName}#${tagLine}` : ''
+    const live = await tryLiveFromLocalClient(myRiotId, version, champions)
+    if (live) return { live, recent: [] }
+    throw new Error(
+      'Nenhuma partida em andamento no cliente do LoL. Sem a Riot API Key o app lê só a partida ao vivo; ' +
+        'informe a key para ver também as partidas recentes.'
+    )
   }
 
   const region = getRegion(request.platform)
@@ -614,8 +629,6 @@ export async function loadMatchBundle(
     throw new Error(`Região inválida: ${request.platform}`)
   }
 
-  const gameName = request.gameName.trim()
-  const tagLine = request.tagLine.trim().replace(/^#/, '')
   if (!gameName || !tagLine) {
     throw new Error('Informe nome de jogo e tag.')
   }
