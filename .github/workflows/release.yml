@@ -27,8 +27,53 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Assinatura de código (opcional): liga sozinha quando os secrets/variables existem.
+      # Sem eles, o zip sai sem assinatura, como antes. Ver docs/ASSINATURA-DE-CODIGO.md.
       - name: Build and package
-        run: npm run dist
+        shell: bash
+        env:
+          # Azure Artifact Signing (Trusted Signing)
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          AZURE_SIGN_ENDPOINT: ${{ vars.AZURE_SIGN_ENDPOINT }}
+          AZURE_SIGN_ACCOUNT: ${{ vars.AZURE_SIGN_ACCOUNT }}
+          AZURE_SIGN_PROFILE: ${{ vars.AZURE_SIGN_PROFILE }}
+          AZURE_SIGN_PUBLISHER: ${{ vars.AZURE_SIGN_PUBLISHER }}
+          # Certificado em arquivo .pfx (base64), para CAs que ainda entregam assim
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          npm run build
+          args=(--win zip --x64 --publish never)
+          if [ -n "${AZURE_SIGN_ACCOUNT}" ]; then
+            echo "Assinando com Azure Artifact Signing (${AZURE_SIGN_ACCOUNT}/${AZURE_SIGN_PROFILE})"
+            args+=(
+              "-c.win.azureSignOptions.endpoint=${AZURE_SIGN_ENDPOINT}"
+              "-c.win.azureSignOptions.codeSigningAccountName=${AZURE_SIGN_ACCOUNT}"
+              "-c.win.azureSignOptions.certificateProfileName=${AZURE_SIGN_PROFILE}"
+              "-c.win.azureSignOptions.publisherName=${AZURE_SIGN_PUBLISHER}"
+            )
+          elif [ -n "${WIN_CSC_LINK}" ]; then
+            echo "Assinando com o certificado de WIN_CSC_LINK"
+          else
+            echo "::warning::Sem certificado configurado: o .exe sai sem assinatura de código."
+          fi
+          npx electron-builder "${args[@]}"
+
+      - name: Check code signature
+        shell: pwsh
+        env:
+          REQUIRE_CODE_SIGNING: ${{ vars.REQUIRE_CODE_SIGNING }}
+        run: |
+          $exe = Get-ChildItem -Path release/win-unpacked -Filter "Spell Timer.exe" | Select-Object -First 1
+          $sig = Get-AuthenticodeSignature -FilePath $exe.FullName
+          Write-Host "Assinatura de $($exe.Name): $($sig.Status) $($sig.SignerCertificate.Subject)"
+          if ($sig.Status -ne 'Valid' -and $env:REQUIRE_CODE_SIGNING -eq 'true') {
+            Write-Error "REQUIRE_CODE_SIGNING=true e o .exe não está assinado."
+            exit 1
+          }
 
       - name: Resolve zip artifact
         id: artifact
@@ -43,11 +88,26 @@ jobs:
           echo "path=${zip_path}" >> "$GITHUB_OUTPUT"
           echo "name=$(basename "${zip_path}")" >> "$GITHUB_OUTPUT"
 
+      # As notas do Release vem de .github/release-notes/<tag>.md (texto para quem usa o app).
+      # Nao usamos generate_release_notes: ele lista PRs internos (docs, CI, AGENTS...) que nao
+      # dizem nada para quem baixa o zip.
+      - name: Resolve release notes
+        id: notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          notes=".github/release-notes/${GITHUB_REF_NAME}.md"
+          if [ ! -f "${notes}" ]; then
+            echo "Crie ${notes} com as notas desta versao antes de criar a tag." >&2
+            exit 1
+          fi
+          echo "path=${notes}" >> "$GITHUB_OUTPUT"
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: ${{ steps.artifact.outputs.path }}
-          generate_release_notes: true
+          body_path: ${{ steps.notes.outputs.path }}
           fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
