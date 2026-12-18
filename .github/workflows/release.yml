@@ -104,7 +104,7 @@ jobs:
           echo "path=${notes}" >> "$GITHUB_OUTPUT"
 
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: ${{ steps.artifact.outputs.path }}
           body_path: ${{ steps.notes.outputs.path }}
