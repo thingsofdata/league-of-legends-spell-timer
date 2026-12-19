@@ -103,11 +103,19 @@ jobs:
           fi
           echo "path=${notes}" >> "$GITHUB_OUTPUT"
 
+      # Publica com o gh CLI que ja vem no runner. A org thingsofdata so aceita actions do
+      # GitHub, da propria org ou verificadas no Marketplace, e por isso nao usamos
+      # softprops/action-gh-release.
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: ${{ steps.artifact.outputs.path }}
-          body_path: ${{ steps.notes.outputs.path }}
-          fail_on_unmatched_files: true
+        shell: bash
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ZIP_PATH: ${{ steps.artifact.outputs.path }}
+          NOTES_PATH: ${{ steps.notes.outputs.path }}
+        run: |
+          set -euo pipefail
+          gh release create "${GITHUB_REF_NAME}" "${ZIP_PATH}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "${GITHUB_REF_NAME}" \
+            --notes-file "${NOTES_PATH}" \
+            --verify-tag
