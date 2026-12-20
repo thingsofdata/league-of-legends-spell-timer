@@ -2,7 +2,7 @@ import type { SummonerSpellInfo } from './types'
 
 /**
  * Cooldowns base (segundos) no Summoner's Rift. Conferidos em dez/2026 (patch 16.24 / 26.24)
- * no summoner.json do Data Dragon e na wiki oficial (wiki.leagueoflegends.com):
+ * no summoner.json do Data Dragon e na wiki do LoL (wiki.leagueoflegends.com):
  * Purificar, Exaurir e Fantasma 240s desde V14.10; Teleporte 300s desde V25.S1.1.
  * Ao abrir a partida, `syncSummonerSpellCooldowns` troca estes valores pelos do Data Dragon.
  * Golpear: o ddragon traz 15s (tempo entre usos); o que importa no timer e a recarga de 90s.
@@ -48,11 +48,11 @@ export async function syncSummonerSpellCooldowns(version: string): Promise<void>
   }
 }
 
-/** Teleporte vira Teleporte Irrestrito aos 10:00 (wiki oficial). */
+/** Teleporte vira Teleporte Irrestrito aos 10:00 (wiki.leagueoflegends.com). */
 export const UNLEASHED_TELEPORT_AT_SEC = 600
 
 /**
- * CD do Teleporte Irrestrito: 330 a 240s conforme o nivel (wiki oficial).
+ * CD do Teleporte Irrestrito: 330 a 240s conforme o nivel (wiki.leagueoflegends.com).
  * A wiki nao diz como o valor varia entre os niveis; aqui e linear do nivel 1 ao 18 (estimativa).
  */
 export function unleashedTeleportCooldown(level: number): number {

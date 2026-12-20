@@ -65,7 +65,7 @@ Fontes usadas pelo app e para conferir as regras de cooldown do jogo.
 **Comunitárias (confiáveis, mas não são da Riot)**
 
 - [CommunityDragon](https://raw.communitydragon.org/) (`raw.communitydragon.org`): dados extraídos dos arquivos do jogo e do cliente, atualizados a cada patch. Útil para conferir valores que o Data Dragon não traz.
-- [Wiki oficial do LoL](https://wiki.leagueoflegends.com/) (`wiki.leagueoflegends.com`): cooldowns, haste e histórico de mudanças por patch.
+- [League of Legends Wiki](https://wiki.leagueoflegends.com/) (`wiki.leagueoflegends.com`): cooldowns, haste e histórico de mudanças por patch.
 - [Meraki Analytics](https://cdn.merakianalytics.com/riot/lol/resources/latest/en-US/champions/Rakan.json) (`cdn.merakianalytics.com`): cooldowns de habilidades que o Data Dragon manda zerados (ex.: E do Rakan).
 
 ## Como rodar (desenvolvimento)
