@@ -120,6 +120,11 @@ export function liveClientItemIds(player: LiveClientPlayer): number[] {
 /** Id da runa Transcendence no jogo. */
 export const RUNE_TRANSCENDENCE_ID = 8210
 
+/**
+ * A doc do Live Client so mostra runa principal e arvores dos outros jogadores, entao
+ * Transcendence (runa secundaria) em geral nao aparece aqui. Fica a checagem para o caso
+ * de o cliente mandar a lista completa.
+ */
 export function liveClientHasTranscendence(player: LiveClientPlayer): boolean {
   const raw = JSON.stringify(player.runes ?? {})
   return raw.includes(String(RUNE_TRANSCENDENCE_ID))
@@ -148,13 +153,13 @@ export function summonerSpellFromLiveClient(spell: LiveClientSpell | undefined):
   else if (key.endsWith('Upgrade')) key = key.replace(/Upgrade$/i, '')
 
   const byKey = Object.values(SUMMONER_SPELLS).find((s) => s.key === key)
-  if (byKey) return byKey
+  if (byKey) return { ...byKey }
 
   const display = (spell.displayName || '').toLowerCase()
   const byName = Object.values(SUMMONER_SPELLS).find(
     (s) => s.name.toLowerCase() === display || display.includes(s.name.toLowerCase())
   )
-  if (byName) return byName
+  if (byName) return { ...byName }
 
   return getSummonerSpell(4)
 }
