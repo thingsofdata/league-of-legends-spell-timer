@@ -73,7 +73,7 @@ Quem só quer usar o app (sem desenvolver):
 
 Aviso: o app ainda **não** tem certificado de assinatura de código. O Windows (SmartScreen / Controle de Aplicativo) pode avisar ou bloquear a abertura. Isso é esperado em builds locais/unsigned; não é vírus do repositório.
 
-Tags `v*` (ex.: `v0.1.0`) disparam o workflow `release` no GitHub Actions, que gera o zip no Windows e anexa no Release.
+A publicação automática por tag está desligada (a reconfigurar). Para lançar uma versão, gere o zip no Windows (seção abaixo) e anexe no Release à mão.
 
 ## Release Windows (sem instalador)
 
