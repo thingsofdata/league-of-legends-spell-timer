@@ -23,7 +23,7 @@
     "vite": "^8.4.2"
   },
   "dependencies": {
-    "dotenv": "^16.4.7"
+    "dotenv": "^18.0.10"
   },
   "build": {
     "appId": "com.tiago.lol-spell-timer",
