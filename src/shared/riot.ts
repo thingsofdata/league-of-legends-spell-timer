@@ -1,5 +1,11 @@
 import { buildEnemyAbilities, buildEnemyPassive } from './abilities'
-import { loadItemAbilityHasteMap, totalAbilityHaste } from './ability-haste'
+import {
+  RUNE_COSMIC_INSIGHT_ID,
+  RUNE_TRANSCENDENCE_ID,
+  loadItemHasteMap,
+  totalHaste,
+  type HasteBreakdown
+} from './ability-haste'
 import { buildEnemyCooldownItems } from './item-cooldowns'
 import {
   fetchLiveClientActivePlayerName,
@@ -14,7 +20,13 @@ import {
   type LiveClientPlayer
 } from './live-client'
 import { getRegion } from './regions'
-import { championIconUrl, getSummonerSpell, spellIconUrl } from './spells'
+import {
+  championIconUrl,
+  getSummonerSpell,
+  spellIconUrl,
+  summonerSpellWithHaste,
+  syncSummonerSpellCooldowns
+} from './spells'
 import type {
   ActiveMatchPayload,
   EnemyPlayer,
@@ -41,6 +53,7 @@ interface MatchParticipantLike {
   level?: number
   itemIds?: number[]
   hasTranscendence?: boolean
+  hasCosmicInsight?: boolean
 }
 
 interface SpectatorGame {
@@ -202,11 +215,14 @@ async function riotGetOrNull<T>(url: string, apiKey: string): Promise<T | null> 
 }
 
 async function getDdragonVersion(): Promise<string> {
-  if (cachedDdragonVersion) return cachedDdragonVersion
-  const versions = (await fetch('https://ddragon.leagueoflegends.com/api/versions.json').then((r) =>
-    r.json()
-  )) as string[]
-  cachedDdragonVersion = versions[0]
+  if (!cachedDdragonVersion) {
+    const versions = (await fetch(
+      'https://ddragon.leagueoflegends.com/api/versions.json'
+    ).then((r) => r.json())) as string[]
+    cachedDdragonVersion = versions[0]
+  }
+  // CDs base dos feiticos vindos do Data Dragon (so busca uma vez por versao).
+  await syncSummonerSpellCooldowns(cachedDdragonVersion)
   return cachedDdragonVersion
 }
 
@@ -251,38 +267,60 @@ function buildEnemyBase(
   }
 }
 
+interface HasteContext {
+  itemHaste: Map<number, HasteBreakdown>
+  itemIds: number[]
+  hasTranscendence: boolean
+  hasCosmicInsight: boolean
+  /** Tempo de jogo em segundos (Teleporte Irrestrito aos 10:00). Null = desconhecido. */
+  gameTimeSec: number | null
+}
+
 async function attachAbilities(
   enemy: EnemyPlayer,
   version: string,
   champions: Map<number, ChampionEntry>,
-  itemAh: Map<number, number>,
-  itemIds: number[],
-  hasTranscendence: boolean
+  ctx: HasteContext
 ): Promise<EnemyPlayer> {
   const champ = champions.get(enemy.championId)
   const champId = champ?.id
-  if (!champId) {
-    const cooldownItems = await buildEnemyCooldownItems(version, itemIds)
-    return cooldownItems.length ? { ...enemy, cooldownItems } : enemy
+  const level = enemy.level && enemy.level > 0 ? enemy.level : 18
+  const haste = totalHaste({
+    itemIds: ctx.itemIds,
+    itemHaste: ctx.itemHaste,
+    level,
+    hasTranscendence: ctx.hasTranscendence,
+    hasCosmicInsight: ctx.hasCosmicInsight
+  })
+  const spellOptions = {
+    summonerSpellHaste: haste.summonerSpell,
+    level,
+    gameTimeSec: ctx.gameTimeSec
+  }
+  const withSpells: EnemyPlayer = {
+    ...enemy,
+    spell1: summonerSpellWithHaste(enemy.spell1, spellOptions),
+    spell2: summonerSpellWithHaste(enemy.spell2, spellOptions),
+    summonerSpellHaste: haste.summonerSpell
   }
 
-  const level = enemy.level && enemy.level > 0 ? enemy.level : 18
-  const ah = totalAbilityHaste({
-    itemIds,
-    itemAh,
-    level,
-    hasTranscendence
-  })
+  if (!champId) {
+    const cooldownItems = await buildEnemyCooldownItems(version, ctx.itemIds)
+    return cooldownItems.length ? { ...withSpells, cooldownItems } : withSpells
+  }
+
   const [abilities, passive, cooldownItems] = await Promise.all([
-    buildEnemyAbilities(version, champId, level, ah),
-    buildEnemyPassive(version, champId, ah, level),
-    buildEnemyCooldownItems(version, itemIds)
+    buildEnemyAbilities(version, champId, level, haste),
+    buildEnemyPassive(version, champId, haste.ability, level),
+    buildEnemyCooldownItems(version, ctx.itemIds)
   ])
 
   return {
-    ...enemy,
+    ...withSpells,
     level,
-    abilityHaste: ah,
+    abilityHaste: haste.ability,
+    ultimateHaste: haste.ultimate,
+    basicHaste: haste.basic,
     abilities: abilities ?? enemy.abilities,
     passive: passive,
     cooldownItems: cooldownItems.length ? cooldownItems : undefined
@@ -293,7 +331,8 @@ async function enemiesFromParticipants(
   participants: MatchParticipantLike[],
   myPuuid: string,
   version: string,
-  champions: Map<number, ChampionEntry>
+  champions: Map<number, ChampionEntry>,
+  gameTimeSec: number | null
 ): Promise<EnemyPlayer[]> {
   const me = participants.find((p) => p.puuid === myPuuid)
   if (!me) {
@@ -301,20 +340,19 @@ async function enemiesFromParticipants(
   }
 
   const myTeam = Number(me.teamId)
-  const itemAh = await loadItemAbilityHasteMap(version)
+  const itemHaste = await loadItemHasteMap(version)
   const foes = participants.filter((p) => p.puuid !== myPuuid && Number(p.teamId) !== myTeam)
 
   return Promise.all(
     foes.map(async (p) => {
       const base = buildEnemyBase(p, version, champions)
-      return attachAbilities(
-        base,
-        version,
-        champions,
-        itemAh,
-        p.itemIds ?? [],
-        Boolean(p.hasTranscendence)
-      )
+      return attachAbilities(base, version, champions, {
+        itemHaste,
+        itemIds: p.itemIds ?? [],
+        hasTranscendence: Boolean(p.hasTranscendence),
+        hasCosmicInsight: Boolean(p.hasCosmicInsight),
+        gameTimeSec
+      })
     })
   )
 }
@@ -337,7 +375,8 @@ async function matchDtoToPayload(
       p.perks?.styles?.flatMap((style) =>
         (style.selections ?? []).map((sel) => Number(sel.perk) || 0)
       ) ?? []
-    const hasTranscendence = perkIds.includes(8210)
+    const hasTranscendence = perkIds.includes(RUNE_TRANSCENDENCE_ID)
+    const hasCosmicInsight = perkIds.includes(RUNE_COSMIC_INSIGHT_ID)
 
     return {
       puuid: p.puuid,
@@ -348,11 +387,13 @@ async function matchDtoToPayload(
       riotId,
       level: typeof p.champLevel === 'number' ? p.champLevel : undefined,
       itemIds,
-      hasTranscendence
+      hasTranscendence,
+      hasCosmicInsight
     }
   })
 
-  const enemies = await enemiesFromParticipants(participants, myPuuid, version, champions)
+  // Historico: sem tempo de jogo, Teleporte fica no CD normal.
+  const enemies = await enemiesFromParticipants(participants, myPuuid, version, champions, null)
   const start = match.info.gameStartTimestamp
   const end =
     typeof match.info.gameEndTimestamp === 'number' && match.info.gameEndTimestamp > 0
@@ -447,7 +488,13 @@ async function liveFromSpectator(
     gameStartTime: live.gameStartTime,
     gameEndTime: null,
     source: 'live',
-    enemies: await enemiesFromParticipants(participants, myPuuid, version, champions)
+    enemies: await enemiesFromParticipants(
+      participants,
+      myPuuid,
+      version,
+      champions,
+      live.gameStartTime > 0 ? Math.max(0, (Date.now() - live.gameStartTime) / 1000) : null
+    )
   }
 }
 
@@ -473,8 +520,11 @@ function findLiveMe(
   myRiotId: string,
   activePlayerName: string | null
 ): LiveClientPlayer | undefined {
+  // Sem nome/tag no perfil, cai direto no jogador ativo do cliente local.
   const myNorm = normalizeRiotId(myRiotId)
-  const byProfile = players.find((p) => normalizeRiotId(liveClientRiotId(p)) === myNorm)
+  const byProfile = myNorm
+    ? players.find((p) => normalizeRiotId(liveClientRiotId(p)) === myNorm)
+    : undefined
   if (byProfile) return byProfile
 
   if (!activePlayerName?.trim()) return undefined
@@ -510,8 +560,9 @@ async function liveFromLiveClient(
   if (!me) return null
 
   const myTeam = me.team
-  const itemAh = await loadItemAbilityHasteMap(version)
+  const itemHaste = await loadItemHasteMap(version)
   const foes = players.filter((p) => p.team !== myTeam)
+  const gameTimeSec = typeof game.gameTime === 'number' ? Math.max(0, game.gameTime) : null
 
   const enemies: EnemyPlayer[] = await Promise.all(
     foes.map(async (p) => {
@@ -538,21 +589,20 @@ async function liveFromLiveClient(
         ),
         level
       }
-      return attachAbilities(
-        base,
-        version,
-        champions,
-        itemAh,
-        liveClientItemIds(p),
-        liveClientHasTranscendence(p)
-      )
+      return attachAbilities(base, version, champions, {
+        itemHaste,
+        itemIds: liveClientItemIds(p),
+        hasTranscendence: liveClientHasTranscendence(p),
+        // Live Client nao informa runas secundarias dos outros jogadores.
+        hasCosmicInsight: false,
+        gameTimeSec
+      })
     })
   )
 
   if (!enemies.length) return null
 
-  const gameTimeSec = typeof game.gameTime === 'number' ? game.gameTime : 0
-  const gameStartTime = Date.now() - Math.max(0, gameTimeSec) * 1000
+  const gameStartTime = Date.now() - (gameTimeSec ?? 0) * 1000
 
   return {
     gameId: typeof game.gameId === 'number' && game.gameId > 0 ? game.gameId : Date.now(),
@@ -586,7 +636,9 @@ export async function refreshLiveMatchPayload(
 ): Promise<ActiveMatchPayload | null> {
   const version = await getDdragonVersion()
   const champions = await loadChampions(version)
-  const myRiotId = `${gameName.trim()}#${tagLine.trim().replace(/^#/, '')}`
+  const name = gameName.trim()
+  const tag = tagLine.trim().replace(/^#/, '')
+  const myRiotId = name && tag ? `${name}#${tag}` : ''
   const next = await tryLiveFromLocalClient(myRiotId, version, champions)
   if (!next) return null
   if (previous?.source === 'live') {
@@ -604,9 +656,19 @@ export async function loadMatchBundle(
   apiKey: string | undefined
 ): Promise<MatchBundle> {
   const version = await getDdragonVersion()
+  const gameName = request.gameName.trim()
+  const tagLine = request.tagLine.trim().replace(/^#/, '')
 
+  // Sem API Key: so a partida em andamento, lida do cliente local do LoL (127.0.0.1:2999).
   if (!apiKey?.trim()) {
-    throw new Error('Informe a Riot API Key para buscar partidas.')
+    const champions = await loadChampions(version)
+    const myRiotId = gameName && tagLine ? `${gameName}#${tagLine}` : ''
+    const live = await tryLiveFromLocalClient(myRiotId, version, champions)
+    if (live) return { live, recent: [] }
+    throw new Error(
+      'Nenhuma partida em andamento no cliente do LoL. Sem a Riot API Key o app lê só a partida ao vivo; ' +
+        'informe a key para ver também as partidas recentes.'
+    )
   }
 
   const region = getRegion(request.platform)
@@ -614,8 +676,6 @@ export async function loadMatchBundle(
     throw new Error(`Região inválida: ${request.platform}`)
   }
 
-  const gameName = request.gameName.trim()
-  const tagLine = request.tagLine.trim().replace(/^#/, '')
   if (!gameName || !tagLine) {
     throw new Error('Informe nome de jogo e tag.')
   }

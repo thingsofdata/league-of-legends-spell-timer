@@ -1,3 +1,4 @@
+import { escapeHtml } from '../../shared/html'
 import type {
   AbilityInfo,
   ActiveMatchPayload,
@@ -82,13 +83,7 @@ function formatCooldownSeconds(total: number): string {
   return `${m}:${String(r).padStart(2, '0')}`
 }
 
-function escapeAttr(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-}
+const escapeAttr = escapeHtml
 
 const OVERLAY_BUTTONS = 'button.spell, button.row-expand, button.icon-btn'
 
@@ -305,7 +300,7 @@ function expandItemsButton(puuid: string, open: boolean, enabled: boolean): stri
       title="${tr(titleKey)}"
       aria-label="${tr(titleKey)}"
       aria-expanded="${open ? 'true' : 'false'}"
-      data-puuid="${puuid}"
+      data-puuid="${escapeAttr(puuid)}"
       data-expand="items"
       ${disabled}
     >
@@ -342,10 +337,17 @@ function enemyCard(enemy: EnemyPlayer, now: number): string {
       : ''
 
   const ahTitle = 'Ability Haste (Aceleração de Habilidade)'
+  const ahExtra =
+    (enemy.ultimateHaste ? ` +${enemy.ultimateHaste} R` : '') +
+    (enemy.basicHaste ? ` +${enemy.basicHaste} QWE` : '')
   const ahBit =
     typeof enemy.abilityHaste === 'number'
-      ? ` · <span class="ah" title="${ahTitle}">AH ${enemy.abilityHaste}</span>`
+      ? ` · <span class="ah" title="${ahTitle}">AH ${enemy.abilityHaste}${ahExtra}</span>`
       : ''
+  const shTitle = 'Aceleração de Feitiço de Invocador'
+  const shBit = enemy.summonerSpellHaste
+    ? ` · <span class="ah" title="${shTitle}">FH ${enemy.summonerSpellHaste}</span>`
+    : ''
   const lvBit = typeof enemy.level === 'number' ? ` · Nv ${enemy.level}` : ''
 
   const passiveHtml = passive
@@ -355,12 +357,12 @@ function enemyCard(enemy: EnemyPlayer, now: number): string {
   return `
     <article class="enemy">
       <div class="enemy-head">
-        <div class="enemy-name">${enemy.championName}</div>
-        <div class="enemy-sub">${enemy.riotId}${ahBit}${lvBit}</div>
+        <div class="enemy-name">${escapeHtml(enemy.championName)}</div>
+        <div class="enemy-sub">${escapeHtml(enemy.riotId)}${ahBit}${shBit}${lvBit}</div>
       </div>
       <div class="enemy-row">
         <div class="champ-col">
-          <img class="champ" src="${enemy.championIconUrl}" alt="${enemy.championName}" />
+          <img class="champ" src="${escapeHtml(enemy.championIconUrl)}" alt="${escapeHtml(enemy.championName)}" />
           ${passiveHtml}
         </div>
         <div class="spell-stacks">
@@ -449,7 +451,7 @@ function spellButton(
     <button
       type="button"
       class="${cls}"
-      title="${tr('overlay.spellHint', { name: spell.name, seconds: spell.cooldown })}"
+      title="${escapeAttr(tr('overlay.spellHint', { name: spell.name, seconds: spell.cooldown }))}"
       data-puuid="${escapeAttr(enemy.puuid)}"
       data-slot="${escapeAttr(slot)}"
       data-cooldown="${spell.cooldown}"

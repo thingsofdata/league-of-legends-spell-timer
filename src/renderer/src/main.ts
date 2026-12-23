@@ -1,3 +1,4 @@
+import { escapeHtml } from '../../shared/html'
 import { REGIONS } from '../../shared/regions'
 import {
   bcp47,
@@ -158,7 +159,7 @@ function matchCardHtml(
   const champs = match.enemies
     .map(
       (enemy) =>
-        `<img src="${enemy.championIconUrl}" alt="${enemy.championName}" title="${enemy.championName}" />`
+        `<img src="${escapeHtml(enemy.championIconUrl)}" alt="${escapeHtml(enemy.championName)}" title="${escapeHtml(enemy.championName)}" />`
     )
     .join('')
 
@@ -172,7 +173,7 @@ function matchCardHtml(
     >
       <div class="match-card-head">
         <span class="match-card-label">${cardLabel(match, recentIndex)}</span>
-        <span class="match-card-meta">${cardMeta(match)}</span>
+        <span class="match-card-meta">${escapeHtml(cardMeta(match))}</span>
       </div>
       <div class="match-card-champs">${champs}</div>
     </button>
@@ -327,16 +328,16 @@ function showProfileList(): void {
         index === profileHighlight || profile.id === selectedProfileId ? 'active' : ''
       return `
         <li class="profile-list-row">
-          <button type="button" class="profile-pick ${active}" data-profile-id="${profile.id}">
-            <span class="profile-list-name">${profile.gameName}#${profile.tagLine}</span>
+          <button type="button" class="profile-pick ${active}" data-profile-id="${escapeHtml(profile.id)}">
+            <span class="profile-list-name">${escapeHtml(`${profile.gameName}#${profile.tagLine}`)}</span>
             <span class="profile-list-meta">${regionLabel(profile.platform)} (${profile.platform})</span>
           </button>
           <button
             type="button"
             class="profile-list-delete"
-            data-delete-id="${profile.id}"
+            data-delete-id="${escapeHtml(profile.id)}"
             title="${tr('profile.deleteTitle')}"
-            aria-label="${tr('profile.deleteAria', { label: `${profile.gameName}#${profile.tagLine}` })}"
+            aria-label="${escapeHtml(tr('profile.deleteAria', { label: `${profile.gameName}#${profile.tagLine}` }))}"
           >X</button>
         </li>
       `

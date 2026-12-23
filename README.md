@@ -53,6 +53,21 @@ Candidatos a fases seguintes: auto-detecção via Live Client Data (cliente loca
 - Riot Games API (Account-V1 + Spectator-V5) no processo principal
 - Ícones via Data Dragon (CDN)
 
+## Fontes de dados
+
+Fontes usadas pelo app e para conferir as regras de cooldown do jogo.
+
+**Oficiais da Riot**
+
+- [Data Dragon](https://ddragon.leagueoflegends.com/) (`ddragon.leagueoflegends.com`): arquivos públicos da Riot com os dados de cada patch (campeões, habilidades, itens, feitiços de invocador e ícones). O app lê a lista de versões, `champion`, `item.json` e `summoner.json` da versão mais recente.
+- [Riot Developer Portal](https://developer.riotgames.com/docs/lol): documentação da Riot API e do Live Client Data (`https://127.0.0.1:2999`, aberto pelo próprio jogo durante a partida).
+
+**Comunitárias (confiáveis, mas não são da Riot)**
+
+- [CommunityDragon](https://raw.communitydragon.org/) (`raw.communitydragon.org`): dados extraídos dos arquivos do jogo e do cliente, atualizados a cada patch. Útil para conferir valores que o Data Dragon não traz.
+- [League of Legends Wiki](https://wiki.leagueoflegends.com/) (`wiki.leagueoflegends.com`): cooldowns, haste e histórico de mudanças por patch.
+- [Meraki Analytics](https://cdn.merakianalytics.com/riot/lol/resources/latest/en-US/champions/Rakan.json) (`cdn.merakianalytics.com`): cooldowns de habilidades que o Data Dragon manda zerados (ex.: E do Rakan).
+
 ## Como rodar (desenvolvimento)
 
 1. Node.js 20+ instalado.
@@ -68,12 +83,16 @@ Quem só quer usar o app (sem desenvolver):
 
 1. Abra a página de [Releases](https://github.com/tiagoassun/league-of-legends-spell-timer/releases).
 2. Baixe o zip `Spell-Timer-*-win-x64.zip` da versão desejada.
-3. Extraia a pasta e abra `Spell Timer.exe` pelo Explorer.
+3. Extraia o zip numa pasta e abra `Spell Timer.exe` pelo Explorer. Não abra o `.exe` direto de dentro do zip, porque ele precisa dos outros arquivos da pasta.
 4. Se o Windows pedir, em Propriedades marque **Desbloquear**.
+
+A Riot API Key de desenvolvimento expira a cada 24 horas. Quando o app disser que a key é inválida, gere outra no [portal Riot](https://developer.riotgames.com/).
 
 Aviso: o app ainda **não** tem certificado de assinatura de código. O Windows (SmartScreen / Controle de Aplicativo) pode avisar ou bloquear a abertura. Isso é esperado em builds locais/unsigned; não é vírus do repositório.
 
 A publicação automática por tag está desligada (a reconfigurar). Para lançar uma versão, gere o zip no Windows (seção abaixo) e anexe no Release à mão.
+
+Antes de criar a tag, escreva as notas da versão em `.github/release-notes/<tag>.md` (ex.: `.github/release-notes/v0.2.0.md`), em linguagem de quem usa o app. Use esse texto como descrição do Release.
 
 ## Release Windows (sem instalador)
 
@@ -105,7 +124,7 @@ Para só gerar a pasta sem zip: `npm run dist:dir`.
 
 **Não** use target `portable` (`.exe` único autoextrator) como artefato principal: no PC com Smart App Control ativo ele tende a falhar; o zip / `win-unpacked` é o caminho suportado.
 
-Certificado de assinatura de código (OV/EV) continua opcional e caro; não é necessário para o zip local, mas quem baixar de outro PC ainda pode ver aviso do Windows.
+O workflow de release foi removido junto com o CI. O estudo sobre assinar o `.exe` com certificado continua em [docs/ASSINATURA-DE-CODIGO.md](docs/ASSINATURA-DE-CODIGO.md).
 
 ## Estrutura
 
@@ -120,7 +139,7 @@ release/         # saída do electron-builder (gitignored)
 
 ## Status
 
-MVP inicial implementado. Haste de runas/itens e Live Client Data ficam para fases seguintes.
+MVP implementado (v0.1.0). Além das summoner spells, o overlay já marca habilidades e itens com cooldown e usa o Live Client Data do cliente local quando disponível, com ajuste por aceleração de habilidade.
 
 ## Licença
 
