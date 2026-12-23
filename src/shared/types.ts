@@ -68,6 +68,12 @@ export interface EnemyPlayer {
   level?: number
   /** Ability Haste estimado (itens + Transcendence). */
   abilityHaste?: number
+  /** Haste extra so da ultimate (ex.: Hexplate, Malignance). */
+  ultimateHaste?: number
+  /** Haste extra so de Q/W/E (ex.: Lanca de Shojin). */
+  basicHaste?: number
+  /** Haste de feitico de invocador (Botas Ionianas, Percepcao Cosmica). */
+  summonerSpellHaste?: number
   /** Skills Q/W/E/R com CD efetivo (quando houver dados de campeao). */
   abilities?: Record<AbilitySlot, AbilityInfo>
   /** Passiva do campeao, so se tiver CD. */

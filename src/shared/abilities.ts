@@ -1,3 +1,4 @@
+import type { HasteBreakdown } from './ability-haste'
 import type { AbilityInfo, AbilitySlot, CooldownTrackInfo } from './types'
 
 interface DdragonChampionSpell {
@@ -271,7 +272,7 @@ export async function buildEnemyAbilities(
   version: string,
   championId: string,
   level: number,
-  abilityHaste: number
+  haste: HasteBreakdown
 ): Promise<Record<AbilitySlot, AbilityInfo> | null> {
   const kit = await loadChampionAbilityKit(version, championId)
   if (!kit) return null
@@ -287,7 +288,9 @@ export async function buildEnemyAbilities(
     const rank = ranks[slot]
     const cooldowns = resolveAbilityCooldowns(championId, slot, spell.cooldowns, meraki)
     const base = cooldownAtRank(cooldowns, rank > 0 ? rank : 1)
-    const cooldown = effectiveCooldownSeconds(base, abilityHaste)
+    // Haste so de ult (Hexplate, Malignance...) vale no R; so de Q/W/E (Shojin) no resto.
+    const slotHaste = haste.ability + (slot === 'R' ? haste.ultimate : haste.basic)
+    const cooldown = effectiveCooldownSeconds(base, slotHaste)
     out[slot] = {
       slot,
       key: spell.id,

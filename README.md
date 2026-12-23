@@ -53,6 +53,21 @@ Candidatos a fases seguintes: auto-detecção via Live Client Data (cliente loca
 - Riot Games API (Account-V1 + Spectator-V5) no processo principal
 - Ícones via Data Dragon (CDN)
 
+## Fontes de dados
+
+Fontes usadas pelo app e para conferir as regras de cooldown do jogo.
+
+**Oficiais da Riot**
+
+- [Data Dragon](https://ddragon.leagueoflegends.com/) (`ddragon.leagueoflegends.com`): arquivos públicos da Riot com os dados de cada patch (campeões, habilidades, itens, feitiços de invocador e ícones). O app lê a lista de versões, `champion`, `item.json` e `summoner.json` da versão mais recente.
+- [Riot Developer Portal](https://developer.riotgames.com/docs/lol): documentação da Riot API e do Live Client Data (`https://127.0.0.1:2999`, aberto pelo próprio jogo durante a partida).
+
+**Comunitárias (confiáveis, mas não são da Riot)**
+
+- [CommunityDragon](https://raw.communitydragon.org/) (`raw.communitydragon.org`): dados extraídos dos arquivos do jogo e do cliente, atualizados a cada patch. Útil para conferir valores que o Data Dragon não traz.
+- [League of Legends Wiki](https://wiki.leagueoflegends.com/) (`wiki.leagueoflegends.com`): cooldowns, haste e histórico de mudanças por patch.
+- [Meraki Analytics](https://cdn.merakianalytics.com/riot/lol/resources/latest/en-US/champions/Rakan.json) (`cdn.merakianalytics.com`): cooldowns de habilidades que o Data Dragon manda zerados (ex.: E do Rakan).
+
 ## Como rodar (desenvolvimento)
 
 1. Node.js 20+ instalado.
