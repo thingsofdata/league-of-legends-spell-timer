@@ -75,9 +75,9 @@ A Riot API Key de desenvolvimento expira a cada 24 horas. Quando o app disser qu
 
 Aviso: o app ainda **não** tem certificado de assinatura de código. O Windows (SmartScreen / Controle de Aplicativo) pode avisar ou bloquear a abertura. Isso é esperado em builds locais/unsigned; não é vírus do repositório.
 
-Tags `v*` (ex.: `v0.1.0`) disparam o workflow `release` no GitHub Actions, que gera o zip no Windows e anexa no Release.
+A publicação automática por tag está desligada (a reconfigurar). Para lançar uma versão, gere o zip no Windows (seção abaixo) e anexe no Release à mão.
 
-Antes de criar a tag, escreva as notas da versão em `.github/release-notes/<tag>.md` (ex.: `.github/release-notes/v0.2.0.md`), em linguagem de quem usa o app. O workflow falha se o arquivo não existir, para não publicar a lista automática de PRs internos.
+Antes de criar a tag, escreva as notas da versão em `.github/release-notes/<tag>.md` (ex.: `.github/release-notes/v0.2.0.md`), em linguagem de quem usa o app. Use esse texto como descrição do Release.
 
 ## Release Windows (sem instalador)
 
@@ -109,7 +109,7 @@ Para só gerar a pasta sem zip: `npm run dist:dir`.
 
 **Não** use target `portable` (`.exe` único autoextrator) como artefato principal: no PC com Smart App Control ativo ele tende a falhar; o zip / `win-unpacked` é o caminho suportado.
 
-O workflow de release já está pronto para assinar o `.exe` quando houver um certificado configurado nos secrets do GitHub. Veja [docs/ASSINATURA-DE-CODIGO.md](docs/ASSINATURA-DE-CODIGO.md).
+O workflow de release foi removido junto com o CI. O estudo sobre assinar o `.exe` com certificado continua em [docs/ASSINATURA-DE-CODIGO.md](docs/ASSINATURA-DE-CODIGO.md).
 
 ## Estrutura
 
