@@ -29,7 +29,6 @@ Overlay de PC para tracking de summoner spells do time inimigo no League of Lege
 - [SPEC.md](./SPEC.md)
 - [MVP.md](./MVP.md)
 - [ROADMAP.md](./ROADMAP.md)
-- [AGENTS.md](./AGENTS.md)
 - [FONTES-DADOS.md](./FONTES-DADOS.md)
 - [STACK-SUGERIDA.md](./STACK-SUGERIDA.md)
 - [RISCOS.md](./RISCOS.md)
