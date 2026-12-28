@@ -42,6 +42,6 @@ Resumo do que vale para todos os projetos. Quem define e altera é a Infra, no r
 
 ## Em caso de dúvida
 
-Consulte a wiki da Infra antes de perguntar: `wiki/README.md` do `__Config-BigTech`. Valem para este projeto a parte `_geral` e a do domínio `bigtech`. Se a resposta não estiver lá, peça à Infra.
+Consulte a wiki da Infra antes de perguntar: `wiki/README.md` do `__Config-BigTech`. Valem para este projeto todos os temas dela e as regras gerais, que ficam em `_agents/regras/_geral/` do mesmo repo. Se a resposta não estiver lá, peça à Infra.
 
 O que a diretriz não define, o projeto escolhe: linguagem, framework, bibliotecas e ferramentas. As skills, os MCPs e as regras só deste projeto ficam na `_agents` daqui.
