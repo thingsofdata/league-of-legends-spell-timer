@@ -7,7 +7,7 @@ description: Lê e atualiza o diário do projeto em _agents/changelog/AAAA-MM.md
 
 O diário fica em `_agents/changelog/AAAA-MM.md`, um arquivo por mês. Ele permite que uma conversa nova entenda o que aconteceu, por que e o que ficou pendente, sem reabrir as antigas. Não substitui o `git log` nem os `docs/`.
 
-Este arquivo é igual em todos os repos. Mudanças nele começam no `__Config-Projetos-BigTech`.
+Este arquivo é igual em todos os repos. Mudanças nele começam no `__Config-BigTech`.
 
 ## Antes de escrever
 
