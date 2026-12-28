@@ -31,7 +31,7 @@ Script, pasta e arquivo temporário vão em `_agents/sandbox/`, que não vai par
 
 ## Diretrizes da empresa
 
-Resumo do que vale para todos os projetos. Quem define e altera é a Infra, no repo `tiagoassun/__Confg-Projetos`. Daqui ele é só leitura.
+Resumo do que vale para todos os projetos. Quem define e altera é a Infra, no repo `tiagoassun/__Config-Projetos-BigTech`. Daqui ele é só leitura.
 
 - **Permissão:** trabalhe em branch própria e leve para `dev` por PR, com liberdade. Para `hml` e `main`, peça antes o ok do Tiago, porque são homologação e produção.
 - **Testes:** rode `npm run build` a cada mudança e teste a tela que mudou. O comportamento por cima do jogo só dá para conferir no Windows; diga quando faltar isso.
@@ -42,6 +42,6 @@ Resumo do que vale para todos os projetos. Quem define e altera é a Infra, no r
 
 ## Em caso de dúvida
 
-Consulte a wiki da Infra antes de perguntar: `wiki/README.md` do `__Confg-Projetos`. Valem para este projeto a parte `_geral` e a do domínio `bigtech`. Se a resposta não estiver lá, peça à Infra.
+Consulte a wiki da Infra antes de perguntar: `wiki/README.md` do `__Config-Projetos-BigTech`. Valem para este projeto a parte `_geral` e a do domínio `bigtech`. Se a resposta não estiver lá, peça à Infra.
 
 O que a diretriz não define, o projeto escolhe: linguagem, framework, bibliotecas e ferramentas. As skills, os MCPs e as regras só deste projeto ficam na `_agents` daqui.
