@@ -1,6 +1,6 @@
 name: Testes
 
-# Roda o build em cada PR. Não faz deploy e não usa segredo.
+# Escolhe o nível de teste pela branch de destino do PR. Não faz deploy e não usa segredo.
 on:
   pull_request:
 
@@ -21,18 +21,27 @@ jobs:
   testes:
     name: testes
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       # As ações ficam presas ao commit, porque uma tag pode ser trocada por quem as publica.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # O commit do PR e os dois de onde ele sai, para comparar a hml com a main.
+          fetch-depth: 2
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22.24.0"
           package-manager-cache: false
-      - name: Instalar
-        run: npm ci
-      # O projeto não tem testes automáticos. O build confere só a compilação: não vê erro de tipo.
-      - name: Conferir
-        run: npm run build
+      # Um job só, que decide aqui dentro. Com um job por branch, o GitHub contaria o pulado como aprovado.
+      - name: Testes
+        env:
+          DESTINO: ${{ github.base_ref }}
+          ORIGEM: ${{ github.event.pull_request.head.label }}
+          DONO: ${{ github.repository_owner }}
+        run: |
+          case "$ORIGEM -> $DESTINO" in
+            "$DONO:hml -> main") git diff --exit-code --stat HEAD^2 HEAD ;;
+            *" -> hml" | *" -> main") bash scripts/testes-hml.sh ;;
+            *) bash scripts/testes-dev.sh ;;
+          esac

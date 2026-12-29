@@ -1,0 +1,35 @@
+{
+  "profiles": [
+    {
+      "id": "nome teste#br1@br1",
+      "gameName": "Nome Teste",
+      "tagLine": "BR1",
+      "platform": "br1",
+      "apiKey": "",
+      "lastUsedAt": 1798581068670,
+      "ui": {
+        "locale": "en_US",
+        "app": {
+          "locked": false,
+          "opacity": 1,
+          "fontSize": 16
+        },
+        "overlay": {
+          "locked": false,
+          "opacity": 0.6,
+          "fontSize": 20
+        }
+      }
+    },
+    {
+      "id": "apdo#godd@kr",
+      "gameName": "Apdo",
+      "tagLine": "Godd",
+      "platform": "kr",
+      "apiKey": "",
+      "lastUsedAt": 2
+    }
+  ],
+  "lastProfileId": "nome teste#br1@br1",
+  "suppressedBuiltinIds": []
+}
