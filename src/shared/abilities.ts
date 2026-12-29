@@ -289,7 +289,7 @@ export async function buildEnemyAbilities(
     const cooldowns = resolveAbilityCooldowns(championId, slot, spell.cooldowns, meraki)
     const base = cooldownAtRank(cooldowns, rank > 0 ? rank : 1)
     // Haste so de ult (Hexplate, Malignance...) vale no R; so de Q/W/E (Shojin) no resto.
-    const slotHaste = haste.ability + (slot === 'R' ? haste.basic : haste.ultimate)
+    const slotHaste = haste.ability + (slot === 'R' ? haste.ultimate : haste.basic)
     const cooldown = effectiveCooldownSeconds(base, slotHaste)
     out[slot] = {
       slot,
