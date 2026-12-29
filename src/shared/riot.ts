@@ -11,6 +11,7 @@ import {
   fetchLiveClientActivePlayerName,
   fetchLiveClientGameData,
   fetchLiveClientPlayers,
+  liveClientCertificateError,
   liveClientHasTranscendence,
   liveClientItemIds,
   liveClientRiotId,
@@ -651,6 +652,16 @@ export async function refreshLiveMatchPayload(
   return next
 }
 
+/** Sem isto, certificado recusado pareceria jogo fechado. */
+function throwIfCertificateRefused(): void {
+  const code = liveClientCertificateError()
+  if (!code) return
+  throw new Error(
+    `O jogo está aberto, mas o app recusou o certificado dele (${code}). Confira a data e a hora do ` +
+      'Windows. Se estiverem certas, o certificado do jogo mudou ou venceu, e o app precisa de atualização.'
+  )
+}
+
 export async function loadMatchBundle(
   request: LoadMatchRequest,
   apiKey: string | undefined
@@ -665,6 +676,7 @@ export async function loadMatchBundle(
     const myRiotId = gameName && tagLine ? `${gameName}#${tagLine}` : ''
     const live = await tryLiveFromLocalClient(myRiotId, version, champions)
     if (live) return { live, recent: [] }
+    throwIfCertificateRefused()
     throw new Error(
       'Nenhuma partida em andamento no cliente do LoL. Sem a Riot API Key o app lê só a partida ao vivo; ' +
         'informe a key para ver também as partidas recentes.'
@@ -710,6 +722,7 @@ export async function loadMatchBundle(
   const recent = await loadRecentMatches(region.routing, account.puuid, apiKey, version)
 
   if (!live && !recent.length) {
+    throwIfCertificateRefused()
     throw new Error(
       'Conta e API ok, mas sem partida ao vivo 5v5 e sem histórico 5v5 recente (Arena não conta).'
     )

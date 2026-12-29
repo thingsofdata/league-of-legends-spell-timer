@@ -60,7 +60,7 @@ Fontes usadas pelo app e para conferir as regras de cooldown do jogo.
 **Oficiais da Riot**
 
 - [Data Dragon](https://ddragon.leagueoflegends.com/) (`ddragon.leagueoflegends.com`): arquivos públicos da Riot com os dados de cada patch (campeões, habilidades, itens, feitiços de invocador e ícones). O app lê a lista de versões, `champion`, `item.json` e `summoner.json` da versão mais recente.
-- [Riot Developer Portal](https://developer.riotgames.com/docs/lol): documentação da Riot API e do Live Client Data (`https://127.0.0.1:2999`, aberto pelo próprio jogo durante a partida). Nessa conexão o app só aceita o certificado da Riot, que fica em `src/shared/riot-certificate.ts`.
+- [Riot Developer Portal](https://developer.riotgames.com/docs/lol): documentação da Riot API e do Live Client Data (`https://127.0.0.1:2999`, aberto pelo próprio jogo durante a partida). Nessa conexão o app só aceita um certificado assinado pela Riot. O certificado raiz dela fica em `src/shared/riot-certificate.ts`.
 
 **Comunitárias (confiáveis, mas não são da Riot)**
 

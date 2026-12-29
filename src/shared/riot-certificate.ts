@@ -1,7 +1,7 @@
 /**
  * Certificado raiz com que a Riot assina o certificado do jogo. É público, não é segredo.
  * Vale até 2043 e saiu de https://static.developer.riotgames.com/docs/lol/riotgames.pem.
- * Impressão SHA-256:
+ * Impressão digital SHA-256:
  * CA:8C:9D:32:5B:4C:DC:46:4C:6C:94:A5:85:C8:5E:91:EC:23:D4:0B:A5:BF:3A:E2:82:2B:95:1A:4A:50:4E:A3
  */
 export const RIOT_ROOT_CERTIFICATE = `-----BEGIN CERTIFICATE-----
