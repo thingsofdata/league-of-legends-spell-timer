@@ -144,8 +144,9 @@ describe('com uma partida em andamento', () => {
       (await calls()).filter(([name]) => name === 'setIgnoreMouseEvents')
     const lastIgnore = async () => (await ignores()).at(-1)
     await expect.poll(lastIgnore).toEqual(['setIgnoreMouseEvents', true, { forward: true }])
-    // Desde que a janela nasce, e não só depois de carregar a página.
     expect((await ignores()).map(([, ignore]) => ignore)).not.toContain(false)
+    // Já nasce assim: o pedido vem antes de a janela aparecer.
+    expect((await calls())[0]).toEqual(['setIgnoreMouseEvents', true, { forward: true }])
     // Em cima de um feitiço o overlay segura o clique; fora dele, devolve para o jogo.
     await spellOf(overlay, 'Jinx', 'spell1').hover()
     await expect.poll(async () => (await lastIgnore())?.[1]).toBe(false)
@@ -212,6 +213,21 @@ it('depois dos 10 minutos, o Teleporte passa a contar como Irrestrito', async ()
   await open()
   const overlay = await openOverlay(app!, main)
   expect(await cooldownOf(overlay, 'Garen', 'spell2')).toBe(330)
+})
+
+it('Arena, URF e Um por Todos não viram partida, mesmo com o jogo aberto neste PC', async () => {
+  await game.start()
+  for (const mode of ['CHERRY', 'URF', 'ONEFORALL']) {
+    game.gameMode = mode
+    if (!app) await open()
+    // O clique limpa o aviso anterior, então este é o da busca nova.
+    await main.locator('#btn-fetch-matches').click()
+    await main.locator('#status.error').waitFor()
+    expect(await main.locator('#match-board').isHidden(), mode).toBe(true)
+  }
+  game.gameMode = 'CLASSIC'
+  await main.locator('#btn-fetch-matches').click()
+  await main.locator('.match-card[data-slot="live"]').waitFor()
 })
 
 it('outro programa na porta do jogo não passa por partida, e o app diz por quê', async () => {

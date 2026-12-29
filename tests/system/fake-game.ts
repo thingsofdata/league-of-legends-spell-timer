@@ -34,6 +34,7 @@ function toLiveClient(player: FakePlayer): LiveClientPlayer {
 
 /** Faz o papel do jogo aberto: responde na porta em que o LoL expõe a partida. */
 export class FakeGame {
+  gameMode = 'CLASSIC'
   private server: Server | null = null
 
   constructor(
@@ -66,7 +67,8 @@ export class FakeGame {
   }
 
   private respond(path: string): unknown {
-    const gameData = { gameMode: 'CLASSIC', gameTime: this.gameTime, mapName: 'Map11', mapNumber: 11 }
+    const { gameMode, gameTime } = this
+    const gameData = { gameMode, gameTime, mapName: 'Map11', mapNumber: 11 }
     const allPlayers = this.players.map(toLiveClient)
     if (path === '/liveclientdata/allgamedata') return { allPlayers, gameData }
     if (path === '/liveclientdata/playerlist') return allPlayers

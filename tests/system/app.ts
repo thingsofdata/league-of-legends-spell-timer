@@ -20,14 +20,16 @@ export async function openApp(
   return { app, main: await app.firstWindow() }
 }
 
-/** Abre o app uma segunda vez com os mesmos dados e espera esse processo terminar. */
-export function openAgain(userData: string): Promise<number | null> {
+/** Abre o app uma segunda vez com os mesmos dados. Falha se essa cópia não fechar sozinha. */
+export function openAgain(userData: string): Promise<void> {
   const { executablePath, args } = command(userData)
-  // Sem o limite, uma segunda cópia que não fecha ficaria aberta depois do teste.
   const child = spawn(executablePath, args, { cwd: userData, stdio: 'ignore', timeout: 30_000 })
   return new Promise((done, fail) => {
     child.once('error', fail)
-    child.once('exit', done)
+    // O Electron sai com 0 também quando é o limite de tempo que o encerra.
+    child.once('exit', () =>
+      child.killed ? fail(new Error('A segunda cópia continuou aberta.')) : done()
+    )
   })
 }
 

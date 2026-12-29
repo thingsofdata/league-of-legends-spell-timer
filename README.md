@@ -140,7 +140,7 @@ Para saber se ainda é preciso, depois de atualizar o electron-builder, apague o
 | `bash scripts/testes-dev.sh` | Tipos, testes de regra e build. É o que roda no PR para `dev` |
 | `bash scripts/testes-hml.sh` | Tudo do anterior, mais o zip do Windows e o app aberto com uma partida simulada. É o que roda no PR para `hml`. Precisa de Linux, com `xvfb`, `openssl`, `unzip` e internet |
 
-A partida simulada responde em `127.0.0.1:2999`, a porta que o jogo usa. Feche o LoL antes de rodar. Os valores esperados vêm do Data Dragon e da wiki do LoL.
+A partida simulada responde em `127.0.0.1:2999`, a porta que o jogo usa. Feche o LoL antes de rodar. Os valores esperados vêm do Data Dragon, do Meraki e da wiki do LoL. A bateria consulta o Data Dragon e o Meraki na hora, porque o app também consulta: se um deles estiver fora do ar, ela falha, e basta rodar de novo depois.
 
 ## Estrutura
 
