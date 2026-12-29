@@ -1,4 +1,5 @@
 import https from 'node:https'
+import { RIOT_ROOT_CERTIFICATE } from './riot-certificate'
 import { SUMMONER_SPELLS, getSummonerSpell } from './spells'
 import type { SummonerSpellInfo } from './types'
 
@@ -56,7 +57,8 @@ function liveGet<T>(path: string): Promise<T | null> {
         port: LIVE_PORT,
         path: `${LIVE_PREFIX}${path}`,
         method: 'GET',
-        rejectUnauthorized: false,
+        // O jogo usa um certificado da própria Riot: só ele é aceito nesta conexão.
+        ca: RIOT_ROOT_CERTIFICATE,
         timeout: 1500
       },
       (res) => {

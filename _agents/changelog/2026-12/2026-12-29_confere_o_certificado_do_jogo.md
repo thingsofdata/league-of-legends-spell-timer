@@ -1,0 +1,7 @@
+# 2026-12-29 - O app confere o certificado do jogo
+
+- `[decisao]` O Tiago mandou resolver todos os alertas de segurança. Os do Dependabot zeraram no PR 65, mas sobrou um do CodeQL, de gravidade alta: "Disabling certificate validation", em `src/shared/live-client.ts`. Ele só apareceu quando o painel do GitHub foi aberto no navegador, porque a API recusa a leitura desse painel pela nuvem.
+- `[correcao]` O app lia a partida em `https://127.0.0.1:2999` com `rejectUnauthorized: false`, ou seja, aceitava qualquer programa que respondesse nessa porta. Agora só aceita um certificado assinado pela Riot. O certificado raiz dela é público e fica em `src/shared/riot-certificate.ts`.
+- `[pesquisa]` A documentação da Riot dá duas saídas: ignorar o erro de certificado, como o app fazia, ou conferir com esse certificado raiz. O pacote `@hasagi/ingame-api` 0.2.2, de junho de 2026, faz a mesma conferência na mesma porta, e o certificado que ele traz é igual ao baixado do site da Riot.
+- `[teste]` No Electron 45.7.0, com um servidor de teste na porta 2999: o app leu a partida quando o certificado vinha da autoridade esperada e recusou o certificado falso, o de outra autoridade e o de outro endereço. O `npm run build` e o `tsc --noEmit` passaram.
+- `[pendencia]` Falta testar com o jogo de verdade, no Windows: entrar em uma partida, que pode ser o Modo Treino com um bot, e ver se o app mostra os inimigos. Se o certificado do jogo não passar na conferência, o app diz "Nenhuma partida em andamento", como se o jogo estivesse fechado.
