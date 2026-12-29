@@ -1,58 +1,30 @@
 import { spawn } from 'node:child_process'
-import { createRequire } from 'node:module'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { _electron, type ElectronApplication, type Page } from 'playwright-core'
-import { RIOT_ROOT_CERTIFICATE } from '../../src/shared/riot-certificate'
+import { inject } from 'vitest'
 
-const root = resolve(import.meta.dirname, '../..')
-const require = createRequire(import.meta.url)
-
-/**
- * Sem SPELL_TIMER_BIN, abre o build de `out/`. Com ele, abre o app já empacotado:
- * é assim que `scripts/testes-hml.sh` testa o mesmo `app.asar` que vai no zip.
- */
 function command(userData: string): { executablePath: string; args: string[] } {
-  const packaged = process.env.SPELL_TIMER_BIN
-  return {
-    executablePath: packaged ? resolve(packaged) : (require('electron') as string),
-    // --no-sandbox: o Linux do teste não deixa o Chromium criar a sandbox dele.
-    args: ['--no-sandbox', `--user-data-dir=${userData}`, ...(packaged ? [] : [root])]
-  }
-}
-
-/**
- * O app só aceita certificado assinado pela Riot, e a chave que assina é dela. Aqui, onde o app
- * exige a raiz da Riot, entra a da partida simulada. A conferência em si continua ligada.
- */
-async function trustFakeGame(app: ElectronApplication, certificate: string): Promise<void> {
-  await app.evaluate(
-    (_electron, { riot, fake }) => {
-      const https = process.getBuiltinModule('node:https')
-      const request = https.request as (options: object, ...rest: unknown[]) => unknown
-      https.request = ((options: { ca?: unknown }, ...rest: unknown[]) =>
-        request(options.ca === riot ? { ...options, ca: fake } : options, ...rest)) as never
-    },
-    { riot: RIOT_ROOT_CERTIFICATE, fake: certificate }
-  )
+  const { executablePath, args } = inject('command')
+  // --no-sandbox: o Linux do teste não deixa o Chromium criar a sandbox dele.
+  return { executablePath, args: ['--no-sandbox', `--user-data-dir=${userData}`, ...args] }
 }
 
 export async function openApp(
-  userData: string,
-  trustedCertificate?: string
+  userData: string
 ): Promise<{ app: ElectronApplication; main: Page }> {
   const app = await _electron.launch({ ...command(userData), cwd: userData })
   const isPackaged = await app.evaluate((electron) => electron.app.isPackaged)
-  if (isPackaged !== Boolean(process.env.SPELL_TIMER_BIN)) {
+  if (isPackaged !== inject('command').packaged) {
     throw new Error(`O app aberto não é o que o teste pediu (empacotado: ${isPackaged}).`)
   }
-  if (trustedCertificate) await trustFakeGame(app, trustedCertificate)
   return { app, main: await app.firstWindow() }
 }
 
 /** Abre o app uma segunda vez com os mesmos dados e espera esse processo terminar. */
 export function openAgain(userData: string): Promise<number | null> {
   const { executablePath, args } = command(userData)
-  const child = spawn(executablePath, args, { cwd: userData, stdio: 'ignore' })
+  // Sem o limite, uma segunda cópia que não fecha ficaria aberta depois do teste.
+  const child = spawn(executablePath, args, { cwd: userData, stdio: 'ignore', timeout: 30_000 })
   return new Promise((done, fail) => {
     child.once('error', fail)
     child.once('exit', done)
@@ -65,6 +37,29 @@ export async function openOverlay(app: ElectronApplication, main: Page): Promise
   const overlay = await opened
   await overlay.locator('.enemy').first().waitFor()
   return overlay
+}
+
+const WATCHED = ['show', 'showInactive', 'focus', 'setIgnoreMouseEvents'] as const
+export type WindowCall = [(typeof WATCHED)[number], ...unknown[]]
+
+/** Anota o que o app pede ao sistema para cada janela aberta daqui para a frente. */
+export async function watchWindows(app: ElectronApplication): Promise<() => Promise<WindowCall[]>> {
+  await app.evaluate((electron, watched) => {
+    const calls: unknown[] = []
+    Object.assign(globalThis, { windowCalls: calls })
+    electron.app.on('browser-window-created', (_event, win) => {
+      const methods = win as unknown as Record<string, (...args: unknown[]) => unknown>
+      for (const name of watched) {
+        const original = methods[name].bind(win)
+        methods[name] = (...args) => {
+          calls.push([name, ...args])
+          return original(...args)
+        }
+      }
+    })
+  }, WATCHED)
+  return () =>
+    app.evaluate(() => (globalThis as unknown as { windowCalls: WindowCall[] }).windowCalls)
 }
 
 export const profilesFile = (userData: string): string => join(userData, 'profiles.json')

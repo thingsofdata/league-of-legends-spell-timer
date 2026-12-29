@@ -23,6 +23,7 @@ export default defineConfig({
         test: {
           name: 'system',
           include: ['tests/system/**/*.test.ts'],
+          globalSetup: 'tests/system/setup.ts',
           // O app usa a porta fixa do jogo (2999) e abre janelas: um arquivo por vez.
           fileParallelism: false,
           testTimeout: 60_000,

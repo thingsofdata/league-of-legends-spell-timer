@@ -1,0 +1,88 @@
+{
+  "Ahri": {
+    "abilities": {
+      "P": [
+        {
+          "name": "Essence Theft",
+          "cooldown": null
+        }
+      ]
+    }
+  },
+  "Rakan": {
+    "abilities": {
+      "P": [
+        {
+          "name": "Fey Feathers",
+          "cooldown": {
+            "modifiers": [
+              {
+                "values": [
+                  40.0,
+                  38.5,
+                  37.0,
+                  35.5,
+                  34.0,
+                  32.5,
+                  31.0,
+                  29.5,
+                  28.0,
+                  26.5,
+                  25.0,
+                  23.5,
+                  22.0,
+                  20.5,
+                  19.0,
+                  17.5,
+                  16.0,
+                  14.5
+                ]
+              }
+            ],
+            "affectedByCdr": true
+          }
+        }
+      ],
+      "E": [
+        {
+          "name": "Battle Dance",
+          "cooldown": {
+            "modifiers": [
+              {
+                "values": [
+                  20,
+                  18,
+                  16,
+                  14,
+                  12
+                ]
+              }
+            ],
+            "affectedByCdr": true
+          }
+        }
+      ]
+    }
+  },
+  "Anivia": {
+    "abilities": {
+      "P": [
+        {
+          "name": "Rebirth",
+          "cooldown": {
+            "modifiers": [
+              {
+                "values": [
+                  240,
+                  240,
+                  240
+                ]
+              }
+            ],
+            "affectedByCdr": false
+          }
+        }
+      ]
+    }
+  }
+}

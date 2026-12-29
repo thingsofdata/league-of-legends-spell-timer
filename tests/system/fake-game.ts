@@ -1,31 +1,8 @@
-import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { createServer, type Server } from 'node:https'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import type { LiveClientPlayer } from '../../src/shared/live-client'
+import type { Certificate } from './certificate'
 
 const PORT = 2999
-
-/** Criado na hora, para não ter chave no repositório. */
-function selfSignedCertificate(): { key: string; cert: string } {
-  const dir = mkdtempSync(join(tmpdir(), 'spell-timer-cert-'))
-  try {
-    const key = join(dir, 'key.pem')
-    const cert = join(dir, 'cert.pem')
-    execFileSync(
-      'openssl',
-      [
-        'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
-        '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1', '-keyout', key, '-out', cert
-      ],
-      { stdio: 'pipe' }
-    )
-    return { key: readFileSync(key, 'utf8'), cert: readFileSync(cert, 'utf8') }
-  } finally {
-    rmSync(dir, { recursive: true, force: true })
-  }
-}
 
 export interface FakePlayer {
   name: string
@@ -58,18 +35,13 @@ function toLiveClient(player: FakePlayer): LiveClientPlayer {
 /** Faz o papel do jogo aberto: responde na porta em que o LoL expõe a partida. */
 export class FakeGame {
   private server: Server | null = null
-  private readonly certificate = selfSignedCertificate()
 
   constructor(
     public players: FakePlayer[],
     public gameTime: number,
-    private readonly me: string
+    private readonly me: string,
+    public certificate: Certificate
   ) {}
-
-  /** O certificado que o app precisa aceitar para ler esta partida. */
-  get trustedCertificate(): string {
-    return this.certificate.cert
-  }
 
   async start(): Promise<void> {
     const server = createServer(this.certificate, (req, res) => {

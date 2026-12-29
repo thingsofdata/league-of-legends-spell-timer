@@ -13,4 +13,3 @@
 ## Evolução sugerida (sem quebrar MVP)
 
 - Live Client Data no main process (pós-MVP)
-- Testes de unidade nos timers/cooldowns

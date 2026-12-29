@@ -2,8 +2,9 @@ import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { ElectronApplication, Page } from 'playwright-core'
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { openAgain, openApp, openOverlay, profilesFile } from './app'
+import { afterEach, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest'
+import { openAgain, openApp, openOverlay, profilesFile, watchWindows } from './app'
+import { selfSignedCertificate } from './certificate'
 import { FakeGame, type FakePlayer } from './fake-game'
 
 const IONIAN_BOOTS = 3158
@@ -26,6 +27,8 @@ const enemies = (): FakePlayer[] => [
 
 /** Recarga oficial de cada feitiço no patch de hoje, direto da Riot. */
 const official: Record<string, number> = {}
+/** Q, W, E e R do Garen no primeiro ponto, idem. */
+let garen: number[]
 
 let userData: string
 let game: FakeGame
@@ -33,7 +36,7 @@ let app: ElectronApplication | undefined
 let main: Page
 
 async function open(): Promise<void> {
-  const opened = await openApp(userData, game.trustedCertificate)
+  const opened = await openApp(userData)
   app = opened.app
   main = opened.main
 }
@@ -66,11 +69,15 @@ beforeAll(async () => {
     data: Record<string, { id: string; cooldown: number[] }>
   }
   for (const spell of Object.values(data)) official[spell.id] = spell.cooldown[0]
+  const champion = (await get(`cdn/${version}/data/en_US/champion/Garen.json`)) as {
+    data: { Garen: { spells: { cooldown: number[] }[] } }
+  }
+  garen = champion.data.Garen.spells.map((spell) => spell.cooldown[0])
 })
 
 beforeEach(() => {
   userData = mkdtempSync(join(tmpdir(), 'spell-timer-system-'))
-  game = new FakeGame([...allies, ...enemies()], 5 * MINUTE, 'Aliado0')
+  game = new FakeGame([...allies, ...enemies()], 5 * MINUTE, 'Aliado0', inject('trusted'))
 })
 
 afterEach(async () => {
@@ -99,10 +106,57 @@ describe('com uma partida em andamento', () => {
     expect(await cooldownOf(overlay, 'Garen', 'spell2')).toBe(official.SummonerTeleport)
     // 10 de aceleração das Botas Ionianas.
     expect(await cooldownOf(overlay, 'Ahri', 'spell1')).toBe(Math.ceil(official.SummonerFlash / 1.1))
-    // Q, W, E, R e passiva saem do Data Dragon e do Meraki: aqui basta terem chegado.
-    for (const slot of ['Q', 'W', 'E']) {
-      expect(await cooldownOf(overlay, 'Rakan', slot), slot).toBeGreaterThan(0)
-    }
+    // O Garen está no nível 1 e sem aceleração.
+    const abilities: number[] = []
+    for (const slot of ['Q', 'W', 'E', 'R']) abilities.push(await cooldownOf(overlay, 'Garen', slot))
+    expect(abilities).toEqual(garen.map(Math.ceil))
+    // O Data Dragon não traz estas duas: vêm do Meraki, e a conta está em tests/unit.
+    expect(await cooldownOf(overlay, 'Rakan', 'E')).toBeGreaterThan(0)
+    expect(await cooldownOf(overlay, 'Rakan', 'P')).toBeGreaterThan(0)
+    expect(await spellOf(overlay, 'Garen', 'P').count()).toBe(0)
+  })
+
+  // https://wiki.leagueoflegends.com/en-us/Zhonya's_Hourglass: 120 s.
+  it('ao expandir a linha, aparece a recarga dos itens do inimigo', async () => {
+    const overlay = await openOverlay(app!, main)
+    const zhonya = spellOf(overlay, 'Ahri', `item:${ZHONYA}`)
+    expect(await zhonya.count()).toBe(0)
+    await enemyRow(overlay, 'Ahri').locator('button.row-expand').click()
+    expect(await zhonya.getAttribute('data-cooldown')).toBe('120')
+    await zhonya.click()
+    expect(await secondsLeft(overlay, 'Ahri', `item:${ZHONYA}`)).toBeGreaterThan(110)
+    // Sem item com recarga, não há o que expandir.
+    expect(await enemyRow(overlay, 'Garen').locator('button.row-expand').isEnabled()).toBe(false)
+  })
+
+  it('o overlay fica por cima, deixa o clique passar para o jogo e não pede o foco', async () => {
+    const calls = await watchWindows(app!)
+    const overlay = await openOverlay(app!, main)
+    const onTop = await app!.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows().map((win) => ({
+        overlay: win.webContents.getURL().includes('overlay.html'),
+        onTop: win.isAlwaysOnTop()
+      }))
+    )
+    expect(onTop.find((win) => win.overlay)?.onTop).toBe(true)
+
+    const ignores = async () =>
+      (await calls()).filter(([name]) => name === 'setIgnoreMouseEvents')
+    const lastIgnore = async () => (await ignores()).at(-1)
+    await expect.poll(lastIgnore).toEqual(['setIgnoreMouseEvents', true, { forward: true }])
+    // Desde que a janela nasce, e não só depois de carregar a página.
+    expect((await ignores()).map(([, ignore]) => ignore)).not.toContain(false)
+    // Em cima de um feitiço o overlay segura o clique; fora dele, devolve para o jogo.
+    await spellOf(overlay, 'Jinx', 'spell1').hover()
+    await expect.poll(async () => (await lastIgnore())?.[1]).toBe(false)
+    const name = (await enemyRow(overlay, 'Jinx').locator('.enemy-name').boundingBox())!
+    await overlay.mouse.move(name.x + 5, name.y + 5)
+    await expect.poll(async () => (await lastIgnore())?.[1]).toBe(true)
+
+    const names = (await calls()).map(([name]) => name)
+    expect(names).toContain('showInactive')
+    expect(names).not.toContain('show')
+    expect(names).not.toContain('focus')
   })
 
   it('o clique começa a contagem e outro clique cancela', async () => {
@@ -161,10 +215,9 @@ it('depois dos 10 minutos, o Teleporte passa a contar como Irrestrito', async ()
 })
 
 it('outro programa na porta do jogo não passa por partida, e o app diz por quê', async () => {
+  game.certificate = selfSignedCertificate()
   await game.start()
-  const opened = await openApp(userData)
-  app = opened.app
-  main = opened.main
+  await open()
   await main.locator('#btn-fetch-matches').click()
   const status = main.locator('#status.error')
   await status.waitFor()
@@ -198,6 +251,54 @@ describe('com o jogo fechado', () => {
     await open()
     await expect.poll(() => main.locator('#profile-summary').innerText()).toBe('Nome Teste#BR1')
   })
+
+  it('idioma e aparência mudam na hora e ficam para a próxima vez', async () => {
+    await saveNewProfile({ name: 'Nome', tag: 'BR1' })
+    const opened = app!.waitForEvent('window')
+    await main.locator('#btn-config').click()
+    const settings = await opened
+    await settings.locator('#btn-locale').click()
+    await settings.locator('button[data-locale="en_US"]').click()
+    await settings.locator('#opacity').fill('70')
+    await settings.locator('#font-size').selectOption('20')
+
+    const expectChosen = async () => {
+      await expect.poll(() => main.locator('#btn-fetch-matches').innerText()).toBe('Fetch matches')
+      await expect.poll(() => fontSize(main)).toBe('20px')
+      await expect.poll(() => opacityOf('index.html')).toBeCloseTo(0.7, 1)
+    }
+    await expectChosen()
+    await close()
+    await open()
+    await expectChosen()
+  })
+
+  it('trocar de perfil troca a conta e a aparência que ela guardou', async () => {
+    await saveNewProfile({ name: 'Primeiro', tag: 'BR1' })
+    await saveNewProfile({ name: 'Segundo', tag: 'BR1' })
+    // O segundo perfil está em uso, então é nele que o tamanho da letra fica.
+    const opened = app!.waitForEvent('window')
+    await main.locator('#btn-config').click()
+    await (await opened).locator('#font-size').selectOption('24')
+    await expect.poll(() => fontSize(main)).toBe('24px')
+
+    const pick = async (name: string) => {
+      await main.locator('#btn-profile-picker').click()
+      await main.locator('.profile-pick', { hasText: name }).click()
+      await expect.poll(() => main.locator('#profile-summary').innerText()).toBe(`${name}#BR1`)
+    }
+    await pick('Primeiro')
+    await expect.poll(() => fontSize(main)).toBe('16px')
+    await pick('Segundo')
+    await expect.poll(() => fontSize(main)).toBe('24px')
+
+    // O que abre da próxima vez é o último escolhido, e não o último criado.
+    await pick('Primeiro')
+    await close()
+    await open()
+    await expect.poll(() => main.locator('#profile-summary').innerText()).toBe('Primeiro#BR1')
+    await expect.poll(() => fontSize(main)).toBe('16px')
+  })
 })
 
 it('quem vem da versão 0.2.0 mantém o perfil, o idioma e a aparência', async () => {
@@ -207,13 +308,20 @@ it('quem vem da versão 0.2.0 mantém o perfil, o idioma e a aparência', async 
   await expect.poll(() => main.locator('#profile-summary').innerText()).toBe('Nome Teste#BR1')
   expect(await main.locator('.match-card-label').first().innerText()).toBe('In progress')
   await openOverlay(app!, main)
-  const opacity = await app!.evaluate(({ BrowserWindow }) =>
-    BrowserWindow.getAllWindows()
-      .find((win) => win.webContents.getURL().includes('overlay.html'))
-      ?.getOpacity()
-  )
-  expect(opacity).toBeCloseTo(0.6, 1)
+  expect(await opacityOf('overlay.html')).toBeCloseTo(0.6, 1)
 })
+
+const fontSize = (page: Page): Promise<string> =>
+  page.evaluate(() => document.documentElement.style.fontSize)
+
+const opacityOf = (page: string): Promise<number | undefined> =>
+  app!.evaluate(
+    ({ BrowserWindow }, name) =>
+      BrowserWindow.getAllWindows()
+        .find((win) => win.webContents.getURL().includes(name))
+        ?.getOpacity(),
+    page
+  )
 
 /** Salva pela janela "Novo perfil" e devolve a mensagem: com o jogo fechado, a busca sempre falha. */
 async function saveNewProfile(profile: {
@@ -231,5 +339,7 @@ async function saveNewProfile(profile: {
   await editor.locator('#btn-save').click()
   const status = editor.locator('#status.error')
   await status.waitFor()
-  return status.innerText()
+  const message = await status.innerText()
+  await editor.close()
+  return message
 }

@@ -62,8 +62,32 @@ const json = (body: unknown, status = 200) => ({
   text: async () => JSON.stringify(body)
 })
 
-/** Responde como a Riot. `status` troca a resposta da busca de conta; `matches`, o histórico. */
-function stubRiot({ status = 200, matches = [match('BR1_1')] } = {}): void {
+/** Campos do CurrentGameInfo: https://developer.riotgames.com/apis#spectator-v5 */
+const liveGame = (info: Record<string, unknown> = {}) => ({
+  gameId: 77,
+  gameMode: 'CLASSIC',
+  gameQueueConfigId: 420,
+  gameStartTime: Date.now() - 5 * 60_000,
+  participants: teams().map(({ puuid, teamId, championId, riotIdGameName }) => ({
+    puuid,
+    teamId,
+    championId,
+    spell1Id: 4,
+    spell2Id: 12,
+    riotId: `${riotIdGameName}#BR1`
+  })),
+  ...info
+})
+
+/**
+ * Responde como a Riot. `status` troca a resposta da busca de conta; `matches`, o histórico;
+ * `live`, a partida em andamento.
+ */
+function stubRiot({
+  status = 200,
+  matches = [match('BR1_1')],
+  live = null as object | null
+} = {}): void {
   vi.stubGlobal('fetch', async (url: string) => {
     const { hostname, pathname } = new URL(url)
     if (hostname === 'ddragon.leagueoflegends.com') {
@@ -76,7 +100,7 @@ function stubRiot({ status = 200, matches = [match('BR1_1')] } = {}): void {
     if (pathname.includes('/account/')) {
       return json({ puuid: ME, gameName: 'Nome', tagLine: 'BR1' }, status)
     }
-    if (pathname.includes('/active-games/')) return json({}, 404)
+    if (pathname.includes('/active-games/')) return live ? json(live) : json({}, 404)
     if (pathname.endsWith('/ids')) return json(matches.map((m) => m.metadata.matchId))
     const found = matches.find((m) => pathname.endsWith(m.metadata.matchId))
     return found ? json(found) : json({}, 404)
@@ -120,6 +144,37 @@ describe('partida recente pela Riot API', () => {
     stubRiot({ matches: [arena, ...played] })
     const { recent } = await load()
     expect(recent.map((m) => m.gameId)).toEqual([1, 2, 3])
+  })
+})
+
+describe('partida ao vivo pela Riot API, com o jogo em outro computador', () => {
+  it('traz os 5 do outro time e abre antes das recentes', async () => {
+    stubRiot({ live: liveGame() })
+    const bundle = await load()
+    expect(bundle.live?.enemies.map((e) => e.riotId)).toEqual(
+      [5, 6, 7, 8, 9].map((i) => `Jogador${i}#BR1`)
+    )
+    expect(bundle.live?.enemies[0].championName).toBe('Wukong')
+    expect(bundle.live?.enemies[0].spell1.cooldown).toBe(300)
+    expect(bundle.recent).toHaveLength(1)
+    const { pickDefaultMatch, pickDefaultSlot } = await import('../../src/shared/riot')
+    expect(pickDefaultSlot(bundle)).toBe('live')
+    expect(pickDefaultMatch(bundle)).toBe(bundle.live)
+  })
+
+  // https://wiki.leagueoflegends.com/en-us/Teleport: 300 s; aos 10 minutos vira Irrestrito, com
+  // 240 s no nível 18, que é o que o app supõe quando a Riot não manda o nível.
+  it('o Teleporte segue o tempo de jogo', async () => {
+    const teleport = async (minutes: number) => {
+      stubRiot({ live: liveGame({ gameStartTime: Date.now() - minutes * 60_000 }) })
+      return (await load()).live?.enemies[0].spell2.cooldown
+    }
+    expect([await teleport(5), await teleport(12)]).toEqual([300, 240])
+  })
+
+  it('Arena ao vivo não conta', async () => {
+    stubRiot({ live: liveGame({ gameMode: 'CHERRY', gameQueueConfigId: 1700 }) })
+    expect((await load()).live).toBeNull()
   })
 })
 

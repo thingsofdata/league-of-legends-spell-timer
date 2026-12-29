@@ -28,5 +28,5 @@ No chat do LoL muita gente marca `f 30`, `tp bot 1:20`, etc. Em mobile existem c
 - Sem injection / leitura ilegal de memória do cliente
 - Overlay não deve roubar cliques/foco do jogo de forma abusiva
 - API Key só em armazenamento local do usuário - nunca no git
-- Conventional commits; fluxo `feature` -> `hml` -> `main`
+- Conventional commits; fluxo `feature` -> `dev` -> `hml` -> `main`
 - **Proibido** `workflow_run` a partir de `main` para encadear HML

@@ -1,0 +1,209 @@
+{
+  "version": "16.24.1",
+  "data": {
+    "Ahri": {
+      "id": "Ahri",
+      "key": "103",
+      "name": "Ahri",
+      "spells": [
+        {
+          "id": "AhriQ",
+          "name": "Orbe da Ilusão",
+          "cooldown": [
+            7,
+            7,
+            7,
+            7,
+            7
+          ],
+          "image": {
+            "full": "AhriQ.png"
+          }
+        },
+        {
+          "id": "AhriW",
+          "name": "Fogo de Raposa",
+          "cooldown": [
+            9,
+            8,
+            7,
+            6,
+            5
+          ],
+          "image": {
+            "full": "AhriW.png"
+          }
+        },
+        {
+          "id": "AhriE",
+          "name": "Encanto",
+          "cooldown": [
+            12,
+            12,
+            12,
+            12,
+            12
+          ],
+          "image": {
+            "full": "AhriE.png"
+          }
+        },
+        {
+          "id": "AhriR",
+          "name": "Ímpeto Espiritual",
+          "cooldown": [
+            140,
+            120,
+            100
+          ],
+          "image": {
+            "full": "AhriR.png"
+          }
+        }
+      ],
+      "passive": {
+        "name": "Furto de Essência",
+        "description": "Depois de abater 9 tropas ou monstros, Ahri se cura.<br>Depois de eliminar um Campeão inimigo, Ahri se cura em uma quantidade ainda maior.",
+        "image": {
+          "full": "Ahri_SoulEater2.png"
+        }
+      }
+    },
+    "Rakan": {
+      "id": "Rakan",
+      "key": "497",
+      "name": "Rakan",
+      "spells": [
+        {
+          "id": "RakanQ",
+          "name": "Pena Reluzente",
+          "cooldown": [
+            11,
+            10,
+            9,
+            8,
+            7
+          ],
+          "image": {
+            "full": "RakanQ.png"
+          }
+        },
+        {
+          "id": "RakanW",
+          "name": "Entrada Triunfal",
+          "cooldown": [
+            14,
+            13,
+            12,
+            11,
+            10
+          ],
+          "image": {
+            "full": "RakanW.png"
+          }
+        },
+        {
+          "id": "RakanE",
+          "name": "Dança da Batalha",
+          "cooldown": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "image": {
+            "full": "RakanE.png"
+          }
+        },
+        {
+          "id": "RakanR",
+          "name": "Rapidez",
+          "cooldown": [
+            130,
+            110,
+            90
+          ],
+          "image": {
+            "full": "RakanR.png"
+          }
+        }
+      ],
+      "passive": {
+        "name": "Plumas Mágicas",
+        "description": "Rakan recebe um escudo periodicamente.",
+        "image": {
+          "full": "Rakan_P.png"
+        }
+      }
+    },
+    "Anivia": {
+      "id": "Anivia",
+      "key": "34",
+      "name": "Anivia",
+      "spells": [
+        {
+          "id": "FlashFrost",
+          "name": "Lampejo Gelado",
+          "cooldown": [
+            11,
+            10,
+            9,
+            8,
+            7
+          ],
+          "image": {
+            "full": "FlashFrost.png"
+          }
+        },
+        {
+          "id": "Crystallize",
+          "name": "Cristalizar",
+          "cooldown": [
+            17,
+            17,
+            17,
+            17,
+            17
+          ],
+          "image": {
+            "full": "Crystallize.png"
+          }
+        },
+        {
+          "id": "Frostbite",
+          "name": "Congelamento",
+          "cooldown": [
+            4,
+            4,
+            4,
+            4,
+            4
+          ],
+          "image": {
+            "full": "Frostbite.png"
+          }
+        },
+        {
+          "id": "GlacialStorm",
+          "name": "Tempestade Glacial",
+          "cooldown": [
+            4,
+            3,
+            2
+          ],
+          "image": {
+            "full": "GlacialStorm.png"
+          }
+        }
+      ],
+      "passive": {
+        "name": "Renascimento",
+        "description": "Ao receber dano letal, Anivia volta à forma de ovo e renasce com a Vida completa.",
+        "image": {
+          "full": "Anivia_P.png"
+        }
+      }
+    }
+  }
+}

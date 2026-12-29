@@ -3,6 +3,8 @@ name: Testes
 # Escolhe o nível de teste pela branch de destino do PR. Não faz deploy e não usa segredo.
 on:
   pull_request:
+    # "edited" roda de novo quando o PR troca de branch de destino; o padrão do GitHub não roda.
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
