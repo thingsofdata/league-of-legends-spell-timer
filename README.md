@@ -124,7 +124,7 @@ Para só gerar a pasta sem zip: `npm run dist:dir`.
 
 **Não** use target `portable` (`.exe` único autoextrator) como artefato principal: no PC com Smart App Control ativo ele tende a falhar; o zip / `win-unpacked` é o caminho suportado.
 
-O workflow de release foi removido: o que existe hoje só roda os testes em cada PR. O estudo sobre assinar o `.exe` com certificado continua em [docs/ASSINATURA-DE-CODIGO.md](docs/ASSINATURA-DE-CODIGO.md).
+O workflow de release foi removido, e nenhum outro publica versão. O estudo sobre assinar o `.exe` com certificado continua em [docs/ASSINATURA-DE-CODIGO.md](docs/ASSINATURA-DE-CODIGO.md).
 
 ### Versões forçadas no `package.json`
 

@@ -129,7 +129,7 @@ describe('com uma partida em andamento', () => {
     expect(await enemyRow(overlay, 'Garen').locator('button.row-expand').isEnabled()).toBe(false)
   })
 
-  it('o overlay fica por cima, deixa o clique passar para o jogo e não pede o foco', async () => {
+  it('o overlay fica por cima, deixa o clique passar para o jogo e não chama show() nem focus()', async () => {
     const calls = await watchWindows(app!)
     const overlay = await openOverlay(app!, main)
     const onTop = await app!.evaluate(({ BrowserWindow }) =>
@@ -145,7 +145,7 @@ describe('com uma partida em andamento', () => {
     const lastIgnore = async () => (await ignores()).at(-1)
     await expect.poll(lastIgnore).toEqual(['setIgnoreMouseEvents', true, { forward: true }])
     expect((await ignores()).map(([, ignore]) => ignore)).not.toContain(false)
-    // Já nasce assim: o pedido vem antes de a janela aparecer.
+    // É o primeiro pedido que a janela recebe.
     expect((await calls())[0]).toEqual(['setIgnoreMouseEvents', true, { forward: true }])
     // Em cima de um feitiço o overlay segura o clique; fora dele, devolve para o jogo.
     await spellOf(overlay, 'Jinx', 'spell1').hover()
