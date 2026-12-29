@@ -445,8 +445,6 @@ function openOverlayWindow(): void {
 
   overlayWindow.setAlwaysOnTop(true, 'screen-saver')
   overlayWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
-  // Por padrao passa clique para o jogo; o renderer liga captura so nos botoes.
-  overlayWindow.setIgnoreMouseEvents(true, { forward: true })
   applyWindowIcon(overlayWindow)
   applyPanelToWindow(overlayWindow, uiSettings.overlay, 'overlay')
   loadRenderer(overlayWindow, 'overlay.html')
