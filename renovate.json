@@ -20,7 +20,7 @@
   },
   "osvVulnerabilityAlerts": true,
   "vulnerabilityAlerts": {
-    "description": "Falha conhecida em biblioteca direta vira PR próprio, sem esperar os 7 dias e mesmo contra as regras abaixo.",
+    "description": "Falha conhecida vira PR próprio, sem esperar os 7 dias e mesmo contra as regras abaixo. Biblioteca do npm trazida por outra não entra: aparece só na lista.",
     "enabled": true,
     "commitMessageSuffix": "(falha de segurança)"
   },
@@ -48,7 +48,7 @@
       "enabled": false
     },
     {
-      "description": "Python e Node mudam junto com a imagem, o teste e o requirements.lock: a troca é feita à mão.",
+      "description": "Versão menor de Python e de Node muda junto na imagem, no teste e no requirements.lock: é feita à mão. A correção entra no PR.",
       "matchDepNames": ["python", "node"],
       "matchUpdateTypes": ["minor"],
       "enabled": false

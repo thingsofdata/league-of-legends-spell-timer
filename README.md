@@ -142,7 +142,9 @@ scripts/atualizar-bibliotecas.sh     # abre PR para a dev com as versões novas 
 
 Os três precisam de git, bash e Docker, e rodam igual no PC, no GitHub ou em outro servidor de git. As versões dos programas ficam em `scripts/compose.checagens.yml`. O que vira PR está no `renovate.json`; as exceções da busca de senha, no `.gitleaks.toml`. No GitHub, o workflow [`bibliotecas.yml`](.github/workflows/bibliotecas.yml) roda os dois últimos toda segunda, e só depois de chegar à branch padrão.
 
-O `senhas.sh` pede o histórico inteiro e recusa clone raso. O `bibliotecas.sh` não procura falha dentro de imagem Docker nem no que o Dockerfile instala por conta própria. O `atualizar-bibliotecas.sh` lê do ambiente as variáveis descritas no começo dele.
+O `senhas.sh` pede o histórico inteiro e recusa clone raso. O `bibliotecas.sh` não procura falha dentro de imagem Docker nem no que o Dockerfile instala por conta própria.
+
+O `atualizar-bibliotecas.sh` lê do ambiente as variáveis descritas no começo dele. No GitHub, o token fica no segredo `RENOVATE_TOKEN` e se cria por [este link, que já traz as permissões marcadas](https://github.com/settings/personal-access-tokens/new?name=renovate-piloto&description=PR+de+vers%C3%A3o+nova+pelo+Renovate&target_name=thingsofdata&expires_in=90&contents=write&pull_requests=write&workflows=write&statuses=write&issues=write&vulnerability_alerts=read&members=read): escrita em Contents, Pull requests, Workflows, Commit statuses e Issues, e leitura em Dependabot alerts e Members.
 
 ## Estrutura
 

@@ -3,7 +3,7 @@
 # no Forgejo e no Gitea. Lê do ambiente:
 #   RENOVATE_PLATFORM        github, gitlab, forgejo ou gitea
 #   RENOVATE_REPOSITORIES    dono/repo
-#   RENOVATE_TOKEN           token com escrita em código, PR e, no GitHub, workflows
+#   RENOVATE_TOKEN           token com escrita; as permissões e o link para criar estão no README
 #   RENOVATE_ENDPOINT        endereço da API, só em servidor próprio
 #   RENOVATE_GITHUB_COM_TOKEN  token de leitura do github.com, só fora do GitHub
 set -uo pipefail

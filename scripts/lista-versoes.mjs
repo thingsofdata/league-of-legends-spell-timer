@@ -24,13 +24,16 @@ for (const arquivo of Object.values(repo.packageFiles).flat())
 
 const secoes = { menor: [], principal: [], semResposta: [], semVersao: [] };
 const consultas = {}; // por registro: quantas perguntas e quantas respostas
+// Imagem sem endereço no nome vem do Docker Hub.
+const registroDe = ({ datasource, depName }) =>
+  datasource !== "docker" ? datasource : (/^[^/]*\.[^/]*(?=\/)/.exec(depName)?.[0] ?? "Docker Hub");
 for (const dep of itens.values()) {
   const { nome } = dep;
   const aviso = dep.warnings?.[0]?.message;
   if (dep.skipReason === "github-token-required") secoes.semResposta.push(`${nome}: precisa de token de leitura do GitHub`);
   else if (dep.skipReason) secoes.semVersao.push(`${nome}: ${dep.currentValue ?? "sem versão"}`);
   else {
-    const registro = (consultas[dep.datasource] ??= { perguntas: 0, respostas: 0 });
+    const registro = (consultas[registroDe(dep)] ??= { perguntas: 0, respostas: 0 });
     registro.perguntas++;
     if (aviso) secoes.semResposta.push(`${nome}: ${aviso}`);
     else registro.respostas++;

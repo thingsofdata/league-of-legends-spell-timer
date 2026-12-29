@@ -28,7 +28,7 @@ services:
       - -c
       - |
         git clone -q /repo /tmp/copia && cd /tmp/copia || exit 2
-        echo "$$REGRAS" >renovate.json && git add renovate.json || exit 2
+        printf '%s\n' "$$REGRAS" >renovate.json && git add renovate.json || exit 2
         renovate --platform=local --dry-run=lookup --report-type=file --report-path=/tmp/relatorio.json 1>&2 &&
           node /tmp/lista-versoes.mjs /tmp/relatorio.json
     environment:
@@ -48,11 +48,12 @@ services:
       - ./lista-versoes.mjs:/tmp/lista-versoes.mjs:ro
 
   # Usado por atualizar-bibliotecas.sh. Só este serviço recebe o token com escrita.
-  # As regras vêm do renovate.json deste clone, e não da branch padrão do servidor.
+  # As regras vêm do renovate.json deste clone, e não da branch padrão do servidor. O validador vem antes porque o
+  # Renovate só avisa quando uma opção está escrita errado, e segue sem ela.
   atualizar:
     extends:
       service: versoes
-    command: renovate
+    command: sh -c "renovate-config-validator --strict /repo/renovate.json && renovate"
     environment:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       RENOVATE_CONFIG_FILE: /repo/renovate.json

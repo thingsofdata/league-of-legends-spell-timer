@@ -43,7 +43,7 @@ jobs:
         with:
           ref: dev
           persist-credentials: false
-      # RENOVATE_TOKEN é um token pessoal com escrita em código, PR e workflows. O do próprio GitHub não serve:
+      # RENOVATE_TOKEN é um token pessoal, com as permissões que estão no README. O do próprio GitHub não serve:
       # o PR aberto com ele não roda os testes sozinho.
       - env:
           RENOVATE_PLATFORM: github

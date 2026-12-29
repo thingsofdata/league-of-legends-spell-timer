@@ -9,7 +9,7 @@ if [ "$(git -c safe.directory='*' -C .. rev-parse --is-shallow-repository)" != f
   exit 2
 fi
 # Sem useDefault, o arquivo de exceções desliga todas as regras do Gitleaks.
-if ! grep -Eq '^useDefault = true$' ../.gitleaks.toml; then
+if ! grep -Eq '^useDefault = true[[:space:]]*$' ../.gitleaks.toml; then
   echo "ERRO: o .gitleaks.toml, na raiz, precisa de useDefault = true em [extend]."
   exit 2
 fi
