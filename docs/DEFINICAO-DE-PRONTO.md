@@ -13,7 +13,7 @@
 - [ ] Timers manuais com contagem regressiva
 - [ ] Overlay always-on-top com trava/opacidade/fonte
 - [ ] Release Windows zip documentado
-- [ ] README do repo alinhado a estes docs em `__Confg-Projetos`
+- [ ] README do repo alinhado a estes docs
 
 ## DoD `hml` -> `main`
 
