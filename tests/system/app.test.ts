@@ -33,7 +33,7 @@ let app: ElectronApplication | undefined
 let main: Page
 
 async function open(): Promise<void> {
-  const opened = await openApp(userData)
+  const opened = await openApp(userData, game.trustedCertificate)
   app = opened.app
   main = opened.main
 }
@@ -158,6 +158,18 @@ it('depois dos 10 minutos, o Teleporte passa a contar como Irrestrito', async ()
   await open()
   const overlay = await openOverlay(app!, main)
   expect(await cooldownOf(overlay, 'Garen', 'spell2')).toBe(330)
+})
+
+it('outro programa na porta do jogo não passa por partida, e o app diz por quê', async () => {
+  await game.start()
+  const opened = await openApp(userData)
+  app = opened.app
+  main = opened.main
+  await main.locator('#btn-fetch-matches').click()
+  const status = main.locator('#status.error')
+  await status.waitFor()
+  expect(await status.innerText()).toContain('O certificado do jogo não foi aceito')
+  expect(await main.locator('#match-board').isHidden()).toBe(true)
 })
 
 describe('com o jogo fechado', () => {

@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import { _electron, type ElectronApplication, type Page } from 'playwright-core'
+import { RIOT_ROOT_CERTIFICATE } from '../../src/shared/riot-certificate'
 
 const root = resolve(import.meta.dirname, '../..')
 const require = createRequire(import.meta.url)
@@ -19,12 +20,32 @@ function command(userData: string): { executablePath: string; args: string[] } {
   }
 }
 
-export async function openApp(userData: string): Promise<{ app: ElectronApplication; main: Page }> {
+/**
+ * O app só aceita certificado assinado pela Riot, e a chave que assina é dela. Aqui, onde o app
+ * exige a raiz da Riot, entra a da partida simulada. A conferência em si continua ligada.
+ */
+async function trustFakeGame(app: ElectronApplication, certificate: string): Promise<void> {
+  await app.evaluate(
+    (_electron, { riot, fake }) => {
+      const https = process.getBuiltinModule('node:https')
+      const request = https.request as (options: object, ...rest: unknown[]) => unknown
+      https.request = ((options: { ca?: unknown }, ...rest: unknown[]) =>
+        request(options.ca === riot ? { ...options, ca: fake } : options, ...rest)) as never
+    },
+    { riot: RIOT_ROOT_CERTIFICATE, fake: certificate }
+  )
+}
+
+export async function openApp(
+  userData: string,
+  trustedCertificate?: string
+): Promise<{ app: ElectronApplication; main: Page }> {
   const app = await _electron.launch({ ...command(userData), cwd: userData })
   const isPackaged = await app.evaluate((electron) => electron.app.isPackaged)
   if (isPackaged !== Boolean(process.env.SPELL_TIMER_BIN)) {
     throw new Error(`O app aberto não é o que o teste pediu (empacotado: ${isPackaged}).`)
   }
+  if (trustedCertificate) await trustFakeGame(app, trustedCertificate)
   return { app, main: await app.firstWindow() }
 }
 

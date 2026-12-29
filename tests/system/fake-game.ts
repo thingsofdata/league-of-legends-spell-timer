@@ -7,8 +7,8 @@ import type { LiveClientPlayer } from '../../src/shared/live-client'
 
 const PORT = 2999
 
-/** O jogo usa um certificado próprio. Este é criado na hora, para não ter chave no repositório. */
-function selfSignedCertificate(): { key: Buffer; cert: Buffer } {
+/** Criado na hora, para não ter chave no repositório. */
+function selfSignedCertificate(): { key: string; cert: string } {
   const dir = mkdtempSync(join(tmpdir(), 'spell-timer-cert-'))
   try {
     const key = join(dir, 'key.pem')
@@ -17,11 +17,11 @@ function selfSignedCertificate(): { key: Buffer; cert: Buffer } {
       'openssl',
       [
         'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
-        '-subj', '/CN=127.0.0.1', '-keyout', key, '-out', cert
+        '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1', '-keyout', key, '-out', cert
       ],
       { stdio: 'pipe' }
     )
-    return { key: readFileSync(key), cert: readFileSync(cert) }
+    return { key: readFileSync(key, 'utf8'), cert: readFileSync(cert, 'utf8') }
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
@@ -58,6 +58,7 @@ function toLiveClient(player: FakePlayer): LiveClientPlayer {
 /** Faz o papel do jogo aberto: responde na porta em que o LoL expõe a partida. */
 export class FakeGame {
   private server: Server | null = null
+  private readonly certificate = selfSignedCertificate()
 
   constructor(
     public players: FakePlayer[],
@@ -65,8 +66,13 @@ export class FakeGame {
     private readonly me: string
   ) {}
 
+  /** O certificado que o app precisa aceitar para ler esta partida. */
+  get trustedCertificate(): string {
+    return this.certificate.cert
+  }
+
   async start(): Promise<void> {
-    const server = createServer(selfSignedCertificate(), (req, res) => {
+    const server = createServer(this.certificate, (req, res) => {
       const body = this.respond(req.url ?? '')
       res.writeHead(body === undefined ? 404 : 200, { 'content-type': 'application/json' })
       res.end(JSON.stringify(body ?? {}))
