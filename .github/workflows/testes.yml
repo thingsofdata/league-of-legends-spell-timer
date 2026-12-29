@@ -1,0 +1,38 @@
+name: Testes
+
+# Roda o build em cada PR. Não faz deploy e não usa segredo.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+# Um push novo no mesmo PR cancela a rodada anterior.
+concurrency:
+  group: testes-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+# "bash" escrito assim liga o pipefail; o padrão do GitHub não liga.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  testes:
+    name: testes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      # As ações ficam presas ao commit, porque uma tag pode ser trocada por quem as publica.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22.24.0"
+          package-manager-cache: false
+      - name: Instalar
+        run: npm ci
+      # O projeto não tem testes automáticos. O build confere só a compilação: não vê erro de tipo.
+      - name: Conferir
+        run: npm run build
