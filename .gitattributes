@@ -1,0 +1,2 @@
+# O Git Bash no Windows não executa script com fim de linha CRLF.
+*.sh text eol=lf

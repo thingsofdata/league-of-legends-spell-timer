@@ -1,0 +1,48 @@
+# Programas das checagens, em container e com a versão presa pela impressão digital da imagem.
+# Dão o mesmo resultado no PC, no GitHub, no GitLab ou no servidor: só precisam de Docker.
+# O Renovate também atualiza as versões daqui.
+name: checagens
+
+services:
+  # Usado por senhas.sh. Lê todos os commits, sem rede.
+  senhas:
+    image: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+    command: git --no-banner --no-color --redact --verbose /repo
+    network_mode: none
+    volumes:
+      - ..:/repo:ro
+
+  # Usado por bibliotecas.sh. Compara as versões travadas com a base pública de falhas (osv.dev).
+  falhas:
+    image: ghcr.io/google/osv-scanner:v2.8.1@sha256:d643fe87a1690564aad3675d994a2b602b03ac8284f54ee832b2222d0c0c2612
+    command: scan source --recursive /repo
+    volumes:
+      - ..:/repo:ro
+
+  # Usado por bibliotecas.sh, que só lista, e por atualizar-bibliotecas.sh, que abre PR.
+  versoes:
+    image: renovate/renovate:45.58.2@sha256:0a6b8a114fac129b1a2f3cc3e9874d8c7e79ede8a94006bdb52495ff87db785a
+    command:
+      - sh
+      - -c
+      - >-
+        renovate --platform=local --require-config=ignored --dry-run=lookup
+        --report-type=file --report-path=/tmp/relatorio.json 1>&2
+        && node /tmp/lista-versoes.mjs /tmp/relatorio.json
+    working_dir: /repo
+    environment:
+      # O dono dos arquivos é outro dentro do container, e o git recusa ler sem isto.
+      GIT_CONFIG_COUNT: 1
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: "*"
+      LOG_LEVEL: ${LOG_LEVEL:-error}
+      # Só leitura do github.com, para enxergar a versão das ações e das imagens de lá.
+      RENOVATE_GITHUB_COM_TOKEN:
+      # Só para abrir PR. Sem valor no ambiente, não chegam ao container.
+      RENOVATE_PLATFORM:
+      RENOVATE_ENDPOINT:
+      RENOVATE_REPOSITORIES:
+      RENOVATE_TOKEN:
+    volumes:
+      - ..:/repo:ro
+      - ./lista-versoes.mjs:/tmp/lista-versoes.mjs:ro

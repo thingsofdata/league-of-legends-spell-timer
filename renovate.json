@@ -1,0 +1,56 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Diz quais versões novas viram PR para a dev. A lista completa, que só avisa, sai do bibliotecas.sh.",
+  "extends": [":ignoreModulesAndTests", "workarounds:all"],
+  "baseBranchPatterns": ["dev"],
+  "timezone": "America/Sao_Paulo",
+  "minimumReleaseAge": "7 days",
+  "prConcurrentLimit": 3,
+  "semanticCommits": "enabled",
+  "semanticCommitType": "chore",
+  "commitMessageAction": "atualizar",
+  "commitMessageTopic": "{{depName}}",
+  "commitMessageExtra": "para {{newVersion}}",
+  "prHeader": "Versões novas, em PR aberto pelo Renovate. Antes de juntar: teste verde e revisão por um segundo Claude, como em todo PR.",
+  "prBodyTemplate": "{{{header}}}{{{table}}}{{{warnings}}}{{{notes}}}{{{changelogs}}}",
+  "prBodyColumns": ["Biblioteca", "Mudança"],
+  "prBodyDefinitions": {
+    "Biblioteca": "{{{depNameLinked}}}",
+    "Mudança": "{{{displayFrom}}} -> {{{displayTo}}}"
+  },
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "description": "Falha conhecida vira PR próprio, sem esperar os 7 dias e mesmo se a correção for versão principal.",
+    "enabled": true,
+    "commitMessageSuffix": "(falha de segurança)"
+  },
+  "pip-compile": {
+    "description": "Gera o requirements.lock de novo, com o comando que está no começo dele.",
+    "managerFilePatterns": ["/(^|/)requirements\\.lock$/"]
+  },
+  "packageRules": [
+    {
+      "description": "Um PR só para todas as versões menores e correções.",
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "groupName": "versões menores e correções",
+      "groupSlug": "versoes-menores"
+    },
+    {
+      "description": "Troca de versão principal pode quebrar o código: aparece na lista semanal e não vira PR.",
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "Python e Node mudam junto com a imagem, o teste e o requirements.lock: a troca é feita à mão.",
+      "matchPackageNames": ["python", "node"],
+      "matchUpdateTypes": ["minor"],
+      "enabled": false
+    },
+    {
+      "description": "O requirements.txt já é lido junto com o requirements.lock.",
+      "matchManagers": ["pip_requirements"],
+      "matchFileNames": ["**/requirements.txt"],
+      "enabled": false
+    }
+  ]
+}
