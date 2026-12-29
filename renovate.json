@@ -1,0 +1,68 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Diz quais versões novas viram PR para a dev. A lista completa, que só avisa, sai do bibliotecas.sh.",
+  "extends": [":ignoreModulesAndTests", "workarounds:all"],
+  "baseBranchPatterns": ["dev"],
+  "timezone": "America/Sao_Paulo",
+  "minimumReleaseAge": "7 days",
+  "minimumReleaseAgeBehaviour": "timestamp-optional",
+  "prConcurrentLimit": 3,
+  "prHourlyLimit": 0,
+  "semanticCommits": "enabled",
+  "semanticCommitType": "chore",
+  "commitMessageAction": "atualizar",
+  "prHeader": "Versões novas, em PR aberto pelo Renovate. Antes de juntar: teste verde e revisão por um segundo Claude, como em todo PR.",
+  "prBodyTemplate": "{{{header}}}{{{table}}}{{{warnings}}}{{{notes}}}{{{changelogs}}}",
+  "prBodyColumns": ["Biblioteca", "Mudança"],
+  "prBodyDefinitions": {
+    "Biblioteca": "{{{depNameLinked}}}",
+    "Mudança": "{{{displayFrom}}} -> {{{displayTo}}}"
+  },
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "description": "Falha conhecida vira PR próprio, sem esperar os 7 dias e mesmo contra as regras abaixo. Biblioteca do npm trazida por outra não entra: aparece só na lista.",
+    "enabled": true,
+    "commitMessageSuffix": "(falha de segurança)"
+  },
+  "pip-compile": {
+    "description": "Gera o requirements.lock de novo, com o comando que está no começo dele.",
+    "managerFilePatterns": ["/(^|/)requirements\\.lock$/"],
+    "rangeStrategy": "update-lockfile"
+  },
+  "packageRules": [
+    {
+      "description": "Título do PR em português, inclusive para imagem Docker.",
+      "matchPackageNames": ["*"],
+      "commitMessageTopic": "{{depName}}",
+      "commitMessageExtra": "para {{newVersion}}"
+    },
+    {
+      "description": "Um PR só para todas as versões menores e correções.",
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "groupName": "versões menores e correções",
+      "groupSlug": "versoes-menores"
+    },
+    {
+      "description": "Troca de versão principal pode quebrar o código: aparece na lista semanal e não vira PR.",
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "Sem isto, o Renovate só propõe a versão menor, e a correção se perde na regra seguinte.",
+      "matchDepNames": ["python", "node"],
+      "separateMinorPatch": true
+    },
+    {
+      "description": "Versão menor de Python e de Node muda junto na imagem, no teste e no requirements.lock: é feita à mão. A correção vira PR.",
+      "matchDepNames": ["python", "node"],
+      "matchUpdateTypes": ["minor"],
+      "enabled": false
+    },
+    {
+      "description": "O requirements.txt já é lido junto com o requirements.lock.",
+      "matchManagers": ["pip_requirements"],
+      "matchFileNames": ["**/requirements.txt"],
+      "enabled": false
+    }
+  ]
+}
