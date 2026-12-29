@@ -144,7 +144,7 @@ Os três precisam de git, bash e Docker, e rodam igual no PC, no GitHub ou em ou
 
 O `senhas.sh` pede o histórico inteiro e recusa clone raso. O `bibliotecas.sh` não procura falha dentro de imagem Docker nem no que o Dockerfile instala por conta própria.
 
-O `atualizar-bibliotecas.sh` lê do ambiente as variáveis descritas no começo dele. No GitHub, o token fica no segredo `RENOVATE_TOKEN` e se cria por [este link, que já traz as permissões marcadas](https://github.com/settings/personal-access-tokens/new?name=renovate-piloto&description=PR+de+vers%C3%A3o+nova+pelo+Renovate&target_name=thingsofdata&expires_in=90&contents=write&pull_requests=write&workflows=write&statuses=write&issues=write&vulnerability_alerts=read&members=read): escrita em Contents, Pull requests, Workflows, Commit statuses e Issues, e leitura em Dependabot alerts e Members.
+O `atualizar-bibliotecas.sh` lê do ambiente as variáveis descritas no começo dele. No GitHub, o token fica no segredo `RENOVATE_TOKEN` e se cria por [este link, que já traz as permissões marcadas](https://github.com/settings/personal-access-tokens/new?name=renovate-piloto&description=PR+de+vers%C3%A3o+nova+pelo+Renovate&target_name=thingsofdata&expires_in=90&contents=write&pull_requests=write&workflows=write&statuses=write&issues=write&vulnerability_alerts=read&members=read): escrita em Contents, Pull requests, Workflows, Commit statuses e Issues, e leitura em Dependabot alerts e Members. Na página, falta escolher os repositórios em Repository access. O token vence em 90 dias, e aí o job `atualizar` passa a falhar: gere outro pelo mesmo link e troque o segredo.
 
 ## Estrutura
 

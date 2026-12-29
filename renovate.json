@@ -48,7 +48,12 @@
       "enabled": false
     },
     {
-      "description": "Versão menor de Python e de Node muda junto na imagem, no teste e no requirements.lock: é feita à mão. A correção entra no PR.",
+      "description": "Sem isto, o Renovate só propõe a versão menor, e a correção se perde na regra seguinte.",
+      "matchDepNames": ["python", "node"],
+      "separateMinorPatch": true
+    },
+    {
+      "description": "Versão menor de Python e de Node muda junto na imagem, no teste e no requirements.lock: é feita à mão. A correção vira PR.",
       "matchDepNames": ["python", "node"],
       "matchUpdateTypes": ["minor"],
       "enabled": false

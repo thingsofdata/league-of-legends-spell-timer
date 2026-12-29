@@ -36,7 +36,7 @@ fi
 echo
 echo "## Bibliotecas e imagens com versão nova"
 if ! checagem versoes; then
-  echo "ERRO: a lista de versões não se completou."
+  echo "ERRO: a lista de versões não se completou. Para ver o motivo, rode de novo com LOG_LEVEL=info."
   resultado=2
 fi
 exit "$resultado"
