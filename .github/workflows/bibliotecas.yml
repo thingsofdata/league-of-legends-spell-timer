@@ -1,6 +1,6 @@
 name: Bibliotecas
 
-# Toda segunda, mostra as bibliotecas e imagens com falha conhecida ou versão nova e abre PR para a dev com as novas.
+# Toda segunda, lista biblioteca com falha conhecida e o que tem versão nova, e abre PR para a dev com as novas.
 # A checagem está nos scripts do repo. Aqui ficam só o horário e a chamada, que mudam se o repo sair do GitHub.
 on:
   schedule:
@@ -19,7 +19,7 @@ defaults:
     shell: bash
 
 jobs:
-  # Fica vermelho quando há falha conhecida. Não bloqueia PR nenhum.
+  # Fica vermelho quando há falha conhecida ou quando a consulta não se completa. Não bloqueia PR nenhum.
   lista:
     name: lista
     runs-on: ubuntu-24.04
@@ -43,7 +43,8 @@ jobs:
         with:
           ref: dev
           persist-credentials: false
-      # O token do próprio GitHub não serve: o PR aberto com ele não roda os testes sozinho.
+      # RENOVATE_TOKEN é um token pessoal com escrita em código, PR e workflows. O do próprio GitHub não serve:
+      # o PR aberto com ele não roda os testes sozinho.
       - env:
           RENOVATE_PLATFORM: github
           RENOVATE_REPOSITORIES: ${{ github.repository }}

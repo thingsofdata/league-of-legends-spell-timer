@@ -1,5 +1,5 @@
 // Lê o relatório do Renovate e escreve a lista de versões novas em texto simples.
-// Quem chama é o compose.checagens.yml, dentro do container.
+// Quem chama é o compose.checagens.yml, dentro do container. Sai com 2 se a consulta não se completou.
 import { readFileSync } from "node:fs";
 
 const relatorio = JSON.parse(readFileSync(process.argv[2], "utf8"));
@@ -10,39 +10,52 @@ if (!repo?.packageFiles || graves.length > 0) {
   process.exit(2);
 }
 
-const itens = Object.values(repo.packageFiles)
-  .flat()
-  .flatMap((arquivo) => arquivo.deps.map((d) => ({ ...d, arquivo: arquivo.packageFile })));
-const novas = itens.flatMap((dep) =>
-  (dep.updates ?? []).map((u) => ({
-    nome: dep.depName,
-    atual: dep.currentVersion ?? dep.currentValue ?? "sem versão",
-    nova: u.newVersion ?? u.newValue ?? "imagem refeita na mesma versão",
-    principal: u.updateType === "major",
-    arquivo: dep.arquivo,
-  })),
-);
+// O Renovate lê o requirements.txt duas vezes, sozinho e com o lock: fica a leitura que achou versão nova.
+// Ficam fora a biblioteca trazida por outra ("disabled"), que muda junto com ela, e o pacote do apt sem versão
+// ("deb"), que já vem na mais nova quando a imagem é montada.
+const itens = new Map();
+for (const arquivo of Object.values(repo.packageFiles).flat())
+  for (const dep of arquivo.deps) {
+    const chave = `${arquivo.packageFile} ${dep.depName} ${dep.currentValue}`;
+    if (dep.skipReason === "disabled" || (dep.skipReason && dep.datasource === "deb")) continue;
+    if (itens.get(chave)?.updates?.length > 0) continue;
+    itens.set(chave, { ...dep, nome: `${dep.depName} (${arquivo.packageFile})` });
+  }
 
-const comNova = itens.filter((d) => d.updates?.length > 0).length;
-console.log(`Itens conferidos: ${itens.length}. Com versão nova: ${comNova}.`);
-for (const [titulo, principal] of [
-  ["Versão menor ou correção", false],
-  ["Versão principal, que pode exigir mudança no código", true],
+const secoes = { menor: [], principal: [], semResposta: [], semVersao: [] };
+const consultas = {}; // por registro: quantas perguntas e quantas respostas
+for (const dep of itens.values()) {
+  const { nome } = dep;
+  const aviso = dep.warnings?.[0]?.message;
+  if (dep.skipReason === "github-token-required") secoes.semResposta.push(`${nome}: precisa de token de leitura do GitHub`);
+  else if (dep.skipReason) secoes.semVersao.push(`${nome}: ${dep.currentValue ?? "sem versão"}`);
+  else {
+    const registro = (consultas[dep.datasource] ??= { perguntas: 0, respostas: 0 });
+    registro.perguntas++;
+    if (aviso) secoes.semResposta.push(`${nome}: ${aviso}`);
+    else registro.respostas++;
+  }
+  for (const nova of dep.updates ?? []) {
+    const atual = dep.currentVersion ?? dep.currentValue ?? "sem versão";
+    const linha = `${nome}: ${atual} -> ${nova.newVersion ?? nova.newValue ?? "imagem refeita na mesma versão"}`;
+    secoes[nova.updateType === "major" ? "principal" : "menor"].push(linha);
+  }
+}
+
+const comNova = [...itens.values()].filter((dep) => dep.updates?.length > 0).length;
+console.log(`Itens encontrados: ${itens.size}. Com versão nova: ${comNova}.`);
+for (const [secao, titulo] of [
+  ["menor", "Versão menor ou correção"],
+  ["principal", "Versão principal, que pode exigir mudança no código"],
+  ["semResposta", "Não deu para conferir"],
+  ["semVersao", "Sem versão que dê para comparar, então confira à mão"],
 ]) {
-  const linhas = novas
-    .filter((n) => n.principal === principal)
-    .map((n) => `- ${n.nome}: ${n.atual} -> ${n.nova} (${n.arquivo})`);
-  if (linhas.length > 0) console.log(`\n${titulo}:\n${[...new Set(linhas)].sort().join("\n")}`);
+  if (secoes[secao].length > 0) console.log(`\n${titulo}:\n${secoes[secao].sort().map((l) => `- ${l}`).join("\n")}`);
 }
 
-const semResposta = itens.filter((d) => d.skipReason === "github-token-required" || d.warnings?.length > 0);
-if (semResposta.length > 0) {
-  const linhas = semResposta.map(
-    (d) => `- ${d.depName} (${d.arquivo}): ${d.warnings?.[0]?.message ?? "precisa de token de leitura do GitHub"}`,
-  );
-  console.log(`\nNão deu para conferir:\n${[...new Set(linhas)].sort().join("\n")}`);
+// Um item sem resposta fica na lista. Um registro inteiro sem resposta é consulta que falhou.
+const mudos = Object.keys(consultas).filter((registro) => consultas[registro].respostas === 0);
+if (mudos.length > 0) {
+  console.log(`\nERRO: nenhuma resposta de ${mudos.join(", ")}.`);
+  process.exit(2);
 }
-// Nenhuma resposta é defeito da consulta, e não repo em dia. As máquinas do GitHub não são consultadas: a lista
-// delas vem dentro do Renovate.
-const consultados = itens.filter((d) => !d.skipReason && d.datasource !== "github-runners");
-if (consultados.length > 0 && consultados.every((d) => d.warnings?.length > 0)) process.exit(2);

@@ -5,12 +5,12 @@
   "baseBranchPatterns": ["dev"],
   "timezone": "America/Sao_Paulo",
   "minimumReleaseAge": "7 days",
+  "minimumReleaseAgeBehaviour": "timestamp-optional",
   "prConcurrentLimit": 3,
+  "prHourlyLimit": 0,
   "semanticCommits": "enabled",
   "semanticCommitType": "chore",
   "commitMessageAction": "atualizar",
-  "commitMessageTopic": "{{depName}}",
-  "commitMessageExtra": "para {{newVersion}}",
   "prHeader": "Versões novas, em PR aberto pelo Renovate. Antes de juntar: teste verde e revisão por um segundo Claude, como em todo PR.",
   "prBodyTemplate": "{{{header}}}{{{table}}}{{{warnings}}}{{{notes}}}{{{changelogs}}}",
   "prBodyColumns": ["Biblioteca", "Mudança"],
@@ -20,15 +20,22 @@
   },
   "osvVulnerabilityAlerts": true,
   "vulnerabilityAlerts": {
-    "description": "Falha conhecida vira PR próprio, sem esperar os 7 dias e mesmo se a correção for versão principal.",
+    "description": "Falha conhecida em biblioteca direta vira PR próprio, sem esperar os 7 dias e mesmo contra as regras abaixo.",
     "enabled": true,
     "commitMessageSuffix": "(falha de segurança)"
   },
   "pip-compile": {
     "description": "Gera o requirements.lock de novo, com o comando que está no começo dele.",
-    "managerFilePatterns": ["/(^|/)requirements\\.lock$/"]
+    "managerFilePatterns": ["/(^|/)requirements\\.lock$/"],
+    "rangeStrategy": "update-lockfile"
   },
   "packageRules": [
+    {
+      "description": "Título do PR em português, inclusive para imagem Docker.",
+      "matchPackageNames": ["*"],
+      "commitMessageTopic": "{{depName}}",
+      "commitMessageExtra": "para {{newVersion}}"
+    },
     {
       "description": "Um PR só para todas as versões menores e correções.",
       "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
@@ -42,7 +49,7 @@
     },
     {
       "description": "Python e Node mudam junto com a imagem, o teste e o requirements.lock: a troca é feita à mão.",
-      "matchPackageNames": ["python", "node"],
+      "matchDepNames": ["python", "node"],
       "matchUpdateTypes": ["minor"],
       "enabled": false
     },

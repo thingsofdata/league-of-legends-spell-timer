@@ -136,11 +136,13 @@ Para saber se ainda é preciso, depois de atualizar o electron-builder, apague o
 
 ```bash
 scripts/senhas.sh                    # procura senha, token e chave em todos os commits
-scripts/bibliotecas.sh               # lista o que tem falha conhecida e o que tem versão nova, sem mudar nada
+scripts/bibliotecas.sh               # lista biblioteca com falha conhecida e o que tem versão nova, sem mudar nada
 scripts/atualizar-bibliotecas.sh     # abre PR para a dev com as versões novas (precisa de token com escrita)
 ```
 
-Os três só precisam do Docker e rodam igual no PC, no GitHub ou em outro servidor de git. As versões dos programas ficam em `scripts/compose.checagens.yml`. O que vira PR está no `renovate.json`; as exceções da busca de senha, no `.gitleaks.toml`, na raiz. No GitHub, o workflow [`bibliotecas.yml`](.github/workflows/bibliotecas.yml) roda os dois últimos toda segunda e só funciona a partir da branch padrão.
+Os três precisam de git, bash e Docker, e rodam igual no PC, no GitHub ou em outro servidor de git. As versões dos programas ficam em `scripts/compose.checagens.yml`. O que vira PR está no `renovate.json`; as exceções da busca de senha, no `.gitleaks.toml`. No GitHub, o workflow [`bibliotecas.yml`](.github/workflows/bibliotecas.yml) roda os dois últimos toda segunda, e só depois de chegar à branch padrão.
+
+O `senhas.sh` pede o histórico inteiro e recusa clone raso. O `bibliotecas.sh` não procura falha dentro de imagem Docker nem no que o Dockerfile instala por conta própria. O `atualizar-bibliotecas.sh` lê do ambiente as variáveis descritas no começo dele.
 
 ## Estrutura
 
