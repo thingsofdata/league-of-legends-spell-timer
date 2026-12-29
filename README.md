@@ -132,6 +132,20 @@ O bloco `overrides` troca `tar`, `node-gyp`, `minimatch` e `semver` por versões
 
 Para saber se ainda é preciso, depois de atualizar o electron-builder, apague o bloco, o `package-lock.json` e a `node_modules`, e rode `npm install` e `npm audit`. Se der zero, deixe sem o bloco; se não, desfaça. Apagar só o bloco não basta: o npm mantém no lock parte das versões forçadas, e o `npm audit` pode esconder falhas. Refazer o lock também atualiza outros pacotes, inclusive o Electron, que vai dentro do app: teste o zip de novo.
 
+## Senhas e bibliotecas
+
+```bash
+scripts/senhas.sh                    # procura senha, token e chave em todos os commits
+scripts/bibliotecas.sh               # lista biblioteca com falha conhecida e o que tem versão nova, sem mudar nada
+scripts/atualizar-bibliotecas.sh     # abre PR para a dev com as versões novas (precisa de token com escrita)
+```
+
+Os três precisam de git, bash e Docker, e rodam igual no PC, no GitHub ou em outro servidor de git. As versões dos programas ficam em `scripts/compose.checagens.yml`. O que vira PR está no `renovate.json`; as exceções da busca de senha, no `.gitleaks.toml`. No GitHub, o workflow [`bibliotecas.yml`](.github/workflows/bibliotecas.yml) roda os dois últimos toda segunda, e só depois de chegar à branch padrão.
+
+O `senhas.sh` pede o histórico inteiro e recusa clone raso. O `bibliotecas.sh` não procura falha dentro de imagem Docker nem no que o Dockerfile instala por conta própria.
+
+O `atualizar-bibliotecas.sh` lê do ambiente as variáveis descritas no começo dele. No GitHub, o token fica no segredo `RENOVATE_TOKEN` e se cria por [este link, que já traz as permissões marcadas](https://github.com/settings/personal-access-tokens/new?name=renovate-piloto&description=PR+de+vers%C3%A3o+nova+pelo+Renovate&target_name=thingsofdata&expires_in=90&contents=write&pull_requests=write&workflows=write&statuses=write&issues=write&vulnerability_alerts=read&members=read): escrita em Contents, Pull requests, Workflows, Commit statuses e Issues, e leitura em Dependabot alerts e Members. Na página, falta escolher os repositórios em Repository access. O token vence em 90 dias, e aí o job `atualizar` passa a falhar: gere outro pelo mesmo link e troque o segredo.
+
 ## Estrutura
 
 ```text

@@ -1,0 +1,57 @@
+name: Bibliotecas
+
+# Toda segunda, lista biblioteca com falha conhecida e o que tem versão nova, e abre PR para a dev com as novas.
+# A checagem está nos scripts do repo. Aqui ficam só o horário e a chamada, que mudam se o repo sair do GitHub.
+on:
+  schedule:
+    - cron: "0 9 * * 1" # 6h em São Paulo
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bibliotecas
+
+# "bash" escrito assim liga o pipefail; o padrão do GitHub não liga.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # Fica vermelho quando há falha conhecida ou quando a consulta não se completa. Não bloqueia PR nenhum.
+  lista:
+    name: lista
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      # As ações ficam presas ao commit, porque uma tag pode ser trocada por quem as publica.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
+          persist-credentials: false
+      - env:
+          RENOVATE_GITHUB_COM_TOKEN: ${{ github.token }} # só leitura, para ver a versão das ações
+        run: scripts/bibliotecas.sh | tee -a "$GITHUB_STEP_SUMMARY"
+
+  atualizar:
+    name: atualizar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
+          persist-credentials: false
+      # RENOVATE_TOKEN é um token pessoal, com as permissões que estão no README. O do próprio GitHub não serve:
+      # o PR aberto com ele não roda os testes sozinho.
+      - env:
+          RENOVATE_PLATFORM: github
+          RENOVATE_REPOSITORIES: ${{ github.repository }}
+          RENOVATE_TOKEN: ${{ secrets.RENOVATE_TOKEN }}
+        run: |
+          if [ -z "$RENOVATE_TOKEN" ]; then
+            echo "::warning::Falta o segredo RENOVATE_TOKEN, então nenhum PR de versão nova foi aberto."
+            exit 0
+          fi
+          scripts/atualizar-bibliotecas.sh

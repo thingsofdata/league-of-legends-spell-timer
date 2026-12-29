@@ -1,0 +1,65 @@
+# Programas das checagens, em container e com a versão presa pela impressão digital da imagem.
+# Dão o mesmo resultado no PC, no GitHub, no GitLab ou no servidor.
+# O Renovate também atualiza as versões daqui.
+name: checagens
+
+services:
+  # Usado por senhas.sh. Lê todos os commits, sem rede. O -m faz ler também o que entrou ao resolver conflito.
+  senhas:
+    image: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+    command: git --no-banner --no-color --redact --verbose --log-opts="--all --full-history -m" /repo
+    network_mode: none
+    volumes:
+      - ..:/repo:ro
+
+  # Usado por bibliotecas.sh. Compara as versões travadas com a base pública de falhas (osv.dev).
+  falhas:
+    image: ghcr.io/google/osv-scanner:v2.8.1@sha256:d643fe87a1690564aad3675d994a2b602b03ac8284f54ee832b2222d0c0c2612
+    command: scan source --recursive /repo
+    volumes:
+      - ..:/repo:ro
+
+  # Usado por bibliotecas.sh. Só lista. Roda em uma cópia do repo, com regras próprias, porque o renovate.json
+  # esconderia o que não vira PR.
+  versoes:
+    image: renovate/renovate:45.58.2@sha256:0a6b8a114fac129b1a2f3cc3e9874d8c7e79ede8a94006bdb52495ff87db785a
+    command:
+      - sh
+      - -c
+      - |
+        git clone -q /repo /tmp/copia && cd /tmp/copia || exit 2
+        printf '%s\n' "$$REGRAS" >renovate.json && git add renovate.json || exit 2
+        renovate --platform=local --dry-run=lookup --report-type=file --report-path=/tmp/relatorio.json 1>&2 &&
+          node /tmp/lista-versoes.mjs /tmp/relatorio.json
+    environment:
+      # Vê versão nova também quando o requirements.txt aceita uma faixa e quem trava é o requirements.lock.
+      REGRAS: '{"pip-compile": {"managerFilePatterns": ["/(^|/)requirements\\.lock$$/"], "rangeStrategy": "update-lockfile"}}'
+      # O dono dos arquivos é outro dentro do container, e o git recusa ler sem isto.
+      GIT_CONFIG_COUNT: 1
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: "*"
+      # Sem isto, o Renovate termina com sucesso mesmo quando desiste do repo.
+      RENOVATE_EXIT_CODE_FOR_ERRORS: "true"
+      # Só leitura do github.com, para enxergar a versão das ações e das imagens de lá.
+      RENOVATE_GITHUB_COM_TOKEN:
+      LOG_LEVEL: ${LOG_LEVEL:-error}
+    volumes:
+      - ..:/repo:ro
+      - ./lista-versoes.mjs:/tmp/lista-versoes.mjs:ro
+
+  # Usado por atualizar-bibliotecas.sh. Só este serviço recebe o token com escrita.
+  # As regras vêm do renovate.json deste clone, e não da branch padrão do servidor. O validador vem antes porque o
+  # Renovate só avisa quando uma opção está escrita errado, e segue sem ela.
+  atualizar:
+    extends:
+      service: versoes
+    command: sh -c "renovate-config-validator --strict /repo/renovate.json && renovate"
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      RENOVATE_CONFIG_FILE: /repo/renovate.json
+      RENOVATE_REQUIRE_CONFIG: ignored
+      RENOVATE_ONBOARDING: "false"
+      RENOVATE_PLATFORM:
+      RENOVATE_ENDPOINT:
+      RENOVATE_REPOSITORIES:
+      RENOVATE_TOKEN:
