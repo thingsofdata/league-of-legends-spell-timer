@@ -8,9 +8,9 @@
 | Processo principal | Riot API (Account-V1 + Spectator-V5) |
 | Assets | Data Dragon CDN |
 | Release | `npm run dist` -> zip Windows / `win-unpacked` |
+| CI | GitHub Actions: `npm run build` em cada PR (`.github/workflows/testes.yml`) |
 
 ## Evolução sugerida (sem quebrar MVP)
 
 - Live Client Data no main process (pós-MVP)
 - Testes de unidade nos timers/cooldowns
-- CI GitHub Actions em PR/push para `hml` e `main`
