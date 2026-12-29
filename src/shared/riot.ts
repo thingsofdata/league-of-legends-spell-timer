@@ -657,8 +657,8 @@ function throwIfCertificateRefused(): void {
   const code = liveClientCertificateError()
   if (!code) return
   throw new Error(
-    `O jogo está aberto, mas o app recusou o certificado dele (${code}). Confira a data e a hora do ` +
-      'Windows. Se estiverem certas, o certificado do jogo mudou ou venceu, e o app precisa de atualização.'
+    `O certificado do jogo não foi aceito (${code}). ` +
+      'Confira a data e a hora do Windows e atualize o jogo e o app.'
   )
 }
 
