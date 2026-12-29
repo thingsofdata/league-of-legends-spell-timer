@@ -1,4 +1,6 @@
 import https from 'node:https'
+import type { TLSSocket } from 'node:tls'
+import { RIOT_ROOT_CERTIFICATE } from './riot-certificate'
 import { SUMMONER_SPELLS, getSummonerSpell } from './spells'
 import type { SummonerSpellInfo } from './types'
 
@@ -48,6 +50,13 @@ export interface LiveClientGameData {
   gameId?: number
 }
 
+/** Código do erro quando, na última leitura, o certificado foi recusado. */
+let certificateError: string | null = null
+
+export function liveClientCertificateError(): string | null {
+  return certificateError
+}
+
 function liveGet<T>(path: string): Promise<T | null> {
   return new Promise((resolve) => {
     const req = https.request(
@@ -56,10 +65,12 @@ function liveGet<T>(path: string): Promise<T | null> {
         port: LIVE_PORT,
         path: `${LIVE_PREFIX}${path}`,
         method: 'GET',
-        rejectUnauthorized: false,
+        // A Riot assina o certificado do jogo com esta raiz: só ela vale nesta conexão.
+        ca: RIOT_ROOT_CERTIFICATE,
         timeout: 1500
       },
       (res) => {
+        certificateError = null
         const chunks: Buffer[] = []
         res.on('data', (c) => chunks.push(c))
         res.on('end', () => {
@@ -75,7 +86,12 @@ function liveGet<T>(path: string): Promise<T | null> {
         })
       }
     )
-    req.on('error', () => resolve(null))
+    req.on('error', () => {
+      // O Node só preenche este campo quando recusa o certificado, e com o código do erro.
+      const refused = (req.socket as TLSSocket | null)?.authorizationError
+      certificateError = refused ? String(refused) : null
+      resolve(null)
+    })
     req.on('timeout', () => {
       req.destroy()
       resolve(null)
