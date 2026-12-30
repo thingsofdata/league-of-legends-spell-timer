@@ -18,7 +18,7 @@ Overlay de PC usável em partida: conta/região/API Key -> 5 inimigos -> timers 
 - [ ] Timer inicia/cancela e conta regressivamente
 - [ ] Overlay permanece utilizável sem "roubar" o fluxo de clique do LoL de forma abusiva
 - [ ] Release zip/unpacked documentado e testável
-- [ ] Sem secrets no git; CI verde no fluxo `feature` -> `hml`
+- [ ] Sem secrets no git; CI verde no fluxo `feature` -> `dev` -> `hml`
 
 ## Estimativa
 

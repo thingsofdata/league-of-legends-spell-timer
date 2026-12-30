@@ -4,8 +4,9 @@
 
 - [ ] Overlay/UI ainda sobe em `npm run dev`
 - [ ] Sem secrets; Conventional Commits
-- [ ] Fluxo `feature` -> `hml`
-- [ ] Mudanças de cooldown/API cobertas por teste ou smoke manual documentado
+- [ ] Fluxo `feature` -> `dev` -> `hml` -> `main`
+- [ ] Mudanças de cooldown/API cobertas por teste
+- [ ] `scripts/testes-dev.sh` verde para `dev` e `scripts/testes-hml.sh` verde para `hml`
 
 ## DoD do MVP
 
@@ -17,5 +18,6 @@
 
 ## DoD `hml` -> `main`
 
+- [ ] O Tiago testou o zip de homologação no Windows e deu o aceite
 - [ ] Smoke em partida (ou spectator) sem regressão crítica de overlay
 - [ ] Sem `workflow_run` em `main`

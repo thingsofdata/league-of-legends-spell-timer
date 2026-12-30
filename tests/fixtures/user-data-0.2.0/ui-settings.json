@@ -1,0 +1,13 @@
+{
+  "locale": "en_US",
+  "app": {
+    "locked": false,
+    "opacity": 1,
+    "fontSize": 16
+  },
+  "overlay": {
+    "locked": false,
+    "opacity": 0.6,
+    "fontSize": 20
+  }
+}

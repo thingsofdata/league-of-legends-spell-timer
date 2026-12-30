@@ -8,19 +8,25 @@
     "build": "electron-vite build",
     "preview": "electron-vite preview",
     "start": "electron-vite preview",
+    "types": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json && tsc --noEmit -p tsconfig.tests.json",
+    "test": "vitest run --project unit",
+    "test:system": "vitest run --project system",
     "dist": "npm run build && electron-builder --win zip --x64",
     "dist:dir": "npm run build && electron-builder --win dir --x64"
   },
   "author": "Tiago Assunção Silva",
   "license": "MIT",
   "devDependencies": {
+    "@electron/asar": "^3.4.1",
     "@types/node": "^24.19.5",
     "electron": "^45.7.0",
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
+    "playwright-core": "1.66.1",
     "png-to-ico": "^3.0.2",
     "typescript": "^5.8.2",
-    "vite": "^8.4.2"
+    "vite": "^8.4.2",
+    "vitest": "5.1.2"
   },
   "dependencies": {
     "dotenv": "^16.4.7"

@@ -5,7 +5,7 @@
 - Overlay usável + Riot Account/Spectator
 - Config de overlay (opacidade, fonte, trava)
 - Release Windows zip
-- Fluxo Git `feature` -> `hml` -> `main`
+- Fluxo Git `feature` -> `dev` -> `hml` -> `main`
 
 ## ~Metade (intercalado)
 

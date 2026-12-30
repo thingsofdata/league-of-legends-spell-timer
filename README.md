@@ -124,13 +124,23 @@ Para só gerar a pasta sem zip: `npm run dist:dir`.
 
 **Não** use target `portable` (`.exe` único autoextrator) como artefato principal: no PC com Smart App Control ativo ele tende a falhar; o zip / `win-unpacked` é o caminho suportado.
 
-O workflow de release foi removido: o que existe hoje só roda o build em cada PR. O estudo sobre assinar o `.exe` com certificado continua em [docs/ASSINATURA-DE-CODIGO.md](docs/ASSINATURA-DE-CODIGO.md).
+O workflow de release foi removido, e nenhum outro publica versão. O estudo sobre assinar o `.exe` com certificado continua em [docs/ASSINATURA-DE-CODIGO.md](docs/ASSINATURA-DE-CODIGO.md).
 
 ### Versões forçadas no `package.json`
 
 O bloco `overrides` troca `tar`, `node-gyp`, `minimatch` e `semver` por versões sem falha conhecida. Só ferramentas de montagem usam esses pacotes; eles não vão dentro do app. O bloco existe porque o electron-builder 26 e o `@electron/rebuild` 4 ainda pedem versões antigas. O `node-gyp` 13 entra junto com o `tar` 8 porque o 12 não funciona com ele.
 
 Para saber se ainda é preciso, depois de atualizar o electron-builder, apague o bloco, o `package-lock.json` e a `node_modules`, e rode `npm install` e `npm audit`. Se der zero, deixe sem o bloco; se não, desfaça. Apagar só o bloco não basta: o npm mantém no lock parte das versões forçadas, e o `npm audit` pode esconder falhas. Refazer o lock também atualiza outros pacotes, inclusive o Electron, que vai dentro do app: teste o zip de novo.
+
+## Testes
+
+| Comando | O que faz |
+| --- | --- |
+| `npm test` | Testes de regra: recarga, aceleração, itens, perfis e respostas da Riot. Leva segundos |
+| `bash scripts/testes-dev.sh` | Tipos, testes de regra e build. É o que roda no PR para `dev` |
+| `bash scripts/testes-hml.sh` | Tudo do anterior, mais o zip do Windows e o app aberto com uma partida simulada. É o que roda no PR para `hml`. Precisa de Linux, com `xvfb`, `openssl`, `unzip` e internet |
+
+A partida simulada responde em `127.0.0.1:2999`, a porta que o jogo usa. Feche o LoL antes de rodar. Os valores esperados vêm do Data Dragon, do Meraki e da wiki do LoL. A bateria consulta o Data Dragon e o Meraki na hora, porque o app também consulta: se um deles estiver fora do ar, ela falha, e basta rodar de novo depois.
 
 ## Senhas e bibliotecas
 
@@ -140,7 +150,7 @@ scripts/bibliotecas.sh               # lista biblioteca com falha conhecida e o 
 scripts/atualizar-bibliotecas.sh     # abre PR para a dev com as versões novas (precisa de token com escrita)
 ```
 
-Os três precisam de git, bash e Docker, e rodam igual no PC, no GitHub ou em outro servidor de git. As versões dos programas ficam em `scripts/compose.checagens.yml`. O que vira PR está no `renovate.json`; as exceções da busca de senha, no `.gitleaks.toml`. No GitHub, o workflow [`bibliotecas.yml`](.github/workflows/bibliotecas.yml) roda os dois últimos toda segunda, e só depois de chegar à branch padrão.
+Todo PR roda o `senhas.sh`, antes dos testes. Os três precisam de git, bash e Docker, e rodam igual no PC, no GitHub ou em outro servidor de git. As versões dos programas ficam em `scripts/compose.checagens.yml`. O que vira PR está no `renovate.json`; as exceções da busca de senha, no `.gitleaks.toml`. No GitHub, o workflow [`bibliotecas.yml`](.github/workflows/bibliotecas.yml) roda os dois últimos toda segunda, e só depois de chegar à branch padrão.
 
 O `senhas.sh` pede o histórico inteiro e recusa clone raso. O `bibliotecas.sh` não procura falha dentro de imagem Docker nem no que o Dockerfile instala por conta própria.
 
@@ -154,6 +164,11 @@ src/
   preload/       # bridge segura para o renderer
   renderer/      # UI (index, overlay, settings) + public/flags
   shared/        # regiões, spells, cliente Riot, i18n, tipos
+tests/
+  unit/          # testes de regra
+  package/       # conteúdo do zip do Windows
+  system/        # o app aberto, com a partida simulada
+  fixtures/      # dados de exemplo e de onde vieram
 release/         # saída do electron-builder (gitignored)
 ```
 

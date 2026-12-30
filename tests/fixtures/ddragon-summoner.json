@@ -1,0 +1,96 @@
+{
+  "version": "16.24.1",
+  "data": {
+    "SummonerBarrier": {
+      "id": "SummonerBarrier",
+      "key": "21",
+      "cooldown": [
+        180
+      ]
+    },
+    "SummonerBoost": {
+      "id": "SummonerBoost",
+      "key": "1",
+      "cooldown": [
+        240
+      ]
+    },
+    "SummonerDot": {
+      "id": "SummonerDot",
+      "key": "14",
+      "cooldown": [
+        180
+      ]
+    },
+    "SummonerExhaust": {
+      "id": "SummonerExhaust",
+      "key": "3",
+      "cooldown": [
+        240
+      ]
+    },
+    "SummonerFlash": {
+      "id": "SummonerFlash",
+      "key": "4",
+      "cooldown": [
+        300
+      ]
+    },
+    "SummonerHaste": {
+      "id": "SummonerHaste",
+      "key": "6",
+      "cooldown": [
+        240
+      ]
+    },
+    "SummonerHeal": {
+      "id": "SummonerHeal",
+      "key": "7",
+      "cooldown": [
+        240
+      ]
+    },
+    "SummonerMana": {
+      "id": "SummonerMana",
+      "key": "13",
+      "cooldown": [
+        240
+      ]
+    },
+    "SummonerPoroRecall": {
+      "id": "SummonerPoroRecall",
+      "key": "30",
+      "cooldown": [
+        10
+      ]
+    },
+    "SummonerPoroThrow": {
+      "id": "SummonerPoroThrow",
+      "key": "31",
+      "cooldown": [
+        20
+      ]
+    },
+    "SummonerSmite": {
+      "id": "SummonerSmite",
+      "key": "11",
+      "cooldown": [
+        15
+      ]
+    },
+    "SummonerSnowball": {
+      "id": "SummonerSnowball",
+      "key": "32",
+      "cooldown": [
+        80
+      ]
+    },
+    "SummonerTeleport": {
+      "id": "SummonerTeleport",
+      "key": "12",
+      "cooldown": [
+        300
+      ]
+    }
+  }
+}
